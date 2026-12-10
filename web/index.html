@@ -115,6 +115,14 @@ button{cursor:pointer;touch-action:manipulation}
 .u-chapter{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 2px 0;
   font-weight:800;font-size:1em;color:var(--brand);letter-spacing:.3px}
 .u-chapter::after{content:"";flex:1;height:1px;background:var(--line)}
+.u-chapter{scroll-margin-top:70px}
+/* 单元快捷跳转条：吸顶，横向滑动看全部单元 */
+.u-nav{position:sticky;top:0;z-index:6;display:flex;gap:8px;overflow-x:auto;
+  padding:8px 2px 10px;background:var(--bg);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.u-nav::-webkit-scrollbar{display:none}
+.u-nav-btn{flex:none;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font-size:.92em;white-space:nowrap;box-shadow:var(--sh-s)}
+.u-nav-btn:active{background:var(--brand-l);border-color:var(--brand)}
 .unit-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);
   padding:15px;display:flex;flex-direction:column;gap:11px}
 .u-top{display:flex;align-items:center;gap:11px}
@@ -288,14 +296,23 @@ body.no-scroll{overflow:hidden}
   overflow:hidden;background:#fff;touch-action:none}
 .pad-canvas{display:block;width:100%;touch-action:none}
 .pad-hint{position:absolute;left:12px;top:10px;color:#a9b8b4;font-size:.86em;pointer-events:none}
-.pad-full{position:fixed;inset:0;z-index:70;background:#fff;display:flex;flex-direction:column}
-.pad-full .pad-bar{flex:none;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));
-  border-bottom:1px solid var(--line);background:#fff}
-.pad-full .pad-stage{flex:1;margin:0;border:none;border-radius:0;display:flex}
-.pad-full .pad-canvas{height:100%}
-.pad-full .pad-q{font-weight:700;font-size:.95em;margin-bottom:6px;line-height:1.5;
-  max-height:4.5em;overflow:hidden;color:var(--ink)}
-.pad-full .pad-tools{margin-left:0;width:100%;justify-content:center;padding-top:8px}
+/* 全屏专注模式：画布铺满整屏，工具栏浮在底部并自动隐藏，把空间尽量让给演算 */
+.pad-full{position:fixed;inset:0;z-index:70;background:#fff}
+.pad-full .pad-stage{position:absolute;inset:0;margin:0;border:none;border-radius:0;display:block}
+.pad-full .pad-canvas{width:100%;height:100%;display:block}
+.pad-fab{position:absolute;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+  background:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.16);font-size:1.05em;color:var(--ink);
+  padding:0;display:flex;align-items:center;justify-content:center}
+.pad-fab-exit{top:calc(8px + env(safe-area-inset-top));right:8px}
+.pad-fab-q{top:calc(8px + env(safe-area-inset-top));left:8px;font-size:.95em}
+.pad-full-q{position:absolute;z-index:3;left:60px;right:60px;top:calc(8px + env(safe-area-inset-top));
+  padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.12);
+  font-weight:600;font-size:.9em;line-height:1.55;max-height:32%;overflow:auto;color:var(--ink)}
+.pad-full .pad-tools-float{position:absolute;z-index:3;left:8px;right:8px;
+  bottom:calc(8px + env(safe-area-inset-bottom));margin:0;padding:7px 8px;border-radius:16px;
+  background:rgba(255,255,255,.93);box-shadow:0 2px 14px rgba(0,0,0,.16);justify-content:center;
+  flex-wrap:wrap;transition:opacity .22s ease, transform .22s ease}
+.pad-full .pad-tools-float.hide{opacity:0;transform:translateY(14px);pointer-events:none}
 body.no-scroll{overflow:hidden}
 @media (max-width:767px){
   .pad-tools{width:100%;margin-left:0;justify-content:flex-start}
@@ -338,16 +355,13 @@ body.no-scroll{overflow:hidden}
 
 
 <div class="pad-full" id="padFull" hidden>
-  <div class="pad-bar">
-    <div style="flex:1;min-width:0">
-      <div class="pad-q" id="padFullQ"></div>
-    </div>
-    <div class="pad-tools" id="padFullTools"></div>
-    <button class="pad-btn wide" data-act="pad-exit-full">✕ 收起</button>
-  </div>
+  <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="显示题目">题</button>
+  <button class="pad-fab pad-fab-exit" data-act="pad-exit-full" aria-label="收起全屏草稿板">✕</button>
+  <div class="pad-full-q" id="padFullQ" hidden></div>
   <div class="pad-stage">
     <canvas id="padFullCanvas" class="pad-canvas"></canvas>
   </div>
+  <div class="pad-tools pad-tools-float" id="padFullTools"></div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -375,6 +389,7 @@ const GRADES = ["3", "4", "5", "6"];
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
 let DB = { books: [], meta: {}, kp_names: {} };
+let UNITS_BOOK = "up";        // 当前打开的关卡列表属于哪一册
 let LOADING = true;
 let ME = null;                 // 当前登录用户 {user,name,grade,grade_name,role,avatar}
 let BOOT = null;               // /api/bootstrap 结果
@@ -832,14 +847,24 @@ function viewBook(book) {
 }
 
 function viewUnits(book) {
+  UNITS_BOOK = book;
   const b = (DB.books || []).find(x => x.id === book);
   const units = (b && b.units) || [];
   let h = '<div class="topbar">' +
     '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
     '<div class="topbar-t">' + esc((b && b.name) || "") + ' · 关卡</div>' +
     '<div class="topbar-r">' + units.length + ' 关</div>' +
-  '</div><div class="unit-list">';
-  let lastCh = null;
+  '</div>';
+  /* 顶部一排单元快捷跳转：不用从第一章一路翻到最后一章 */
+  const chs = [];
+  units.forEach(u => { const c = String(u.chapter || "").trim(); if (c && chs.indexOf(c) < 0) chs.push(c); });
+  if (chs.length > 1) {
+    h += '<div class="u-nav">' + chs.map((c, i) =>
+      '<button class="u-nav-btn" data-act="u-goto" data-ci="' + i + '">' +
+      esc(c.replace(/^[0-9一二三四五六七八九十]+\s*/, "")) + '</button>').join("") + '</div>';
+  }
+  h += '<div class="unit-list">';
+  let lastCh = null, chIdx = -1;
   units.forEach((u, i) => {
     const rec = S.units[u.id] || {};
     const tot = (u.items || []).length;
@@ -849,7 +874,8 @@ function viewUnits(book) {
     const p1 = pages.length ? pages[0] : 1;
     const ch = String(u.chapter || "").trim();
     if (ch && ch !== lastCh) {
-      h += '<div class="u-chapter">' + esc(ch) + '</div>';
+      chIdx += 1;
+      h += '<div class="u-chapter" id="uch-' + book + '-' + chIdx + '">' + esc(ch) + '</div>';
       lastCh = ch;
     }
     h += '<div class="unit-card">' +
@@ -1065,6 +1091,75 @@ function viewReport() {
   return h;
 }
 
+/* ---------------- 星星屋同步 ---------------- */
+let SH = {
+  configured: false, addr: "", hasPassword: false, childId: null, childName: "",
+  totalStars: 0, syncedStars: 0, points: null, lastSync: 0, children: []
+};
+
+async function loadSH() {
+  try {
+    const r = await apiJson("/api/starhouse");
+    if (r.ok && r.data) {
+      const kids = SH.children || [];
+      SH = Object.assign(SH, r.data);
+      SH.children = Array.isArray(r.data.children) ? r.data.children : kids;
+    }
+  } catch (e) { /* 没配星星屋也不影响做题 */ }
+  return SH;
+}
+
+function shKidOptions() {
+  const kids = SH.children || [];
+  let h = "";
+  if (!kids.length) {
+    if (SH.childId !== null && SH.childId !== undefined && SH.childId !== "") {
+      h += '<option value="' + esc(SH.childId) + '">' + esc(SH.childName || ("孩子 " + SH.childId)) + '</option>';
+    } else {
+      h += '<option value="">先点「测试连接」读取孩子</option>';
+    }
+    return h;
+  }
+  kids.forEach(k => {
+    const sel = (SH.childId !== null && SH.childId !== undefined && String(SH.childId) === String(k.id)) ? " selected" : "";
+    h += '<option value="' + esc(k.id) + '" data-name="' + esc(k.name) + '"' + sel + '>' +
+      esc(k.name) + '（' + (k.points || 0) + ' 分）</option>';
+  });
+  return h;
+}
+
+function fillShKids() {
+  const sel = $("#shKid");
+  if (sel) sel.innerHTML = shKidOptions();
+}
+
+function shStatusHtml() {
+  if (!SH.configured) return "还没设置。设置好之后，每关拿到的星星会自动加到星星屋（一颗数学星 = 一分）。";
+  let s = "已连上星星屋" + (SH.childName ? "的「" + esc(SH.childName) + "」" : "");
+  if (SH.points !== null && SH.points !== undefined) s += "，当前 " + SH.points + " 分";
+  s += "。本地共 " + (SH.totalStars || 0) + " 颗星，已同步 " + (SH.syncedStars || 0) + " 颗";
+  const pending = (SH.totalStars || 0) - (SH.syncedStars || 0);
+  if (pending > 0) s += "，待同步 " + pending + " 颗";
+  if (SH.lastSync) s += "。上次同步：" + new Date(SH.lastSync * 1000).toLocaleString();
+  return s;
+}
+
+async function autoSyncStars() {
+  if (!SH || !SH.configured) return;
+  try {
+    clearTimeout(pushTimer);
+    await pushState();
+    const r = await apiJson("/api/starhouse/sync", { method: "POST", body: {} });
+    const d = (r && r.data) || {};
+    if (r.ok && d.ok) {
+      SH.syncedStars = d.synced;
+      SH.totalStars = d.total;
+      if (d.points !== undefined && d.points !== null) SH.points = d.points;
+      if (d.delta > 0) toast("⭐ 已把 " + d.delta + " 颗星星同步到星星屋");
+    }
+  } catch (e) { /* 同步失败不打断答题 */ }
+}
+
 /* ---------------- 我的设置 ---------------- */
 function viewMe() {
   const units = allUnits();
@@ -1118,6 +1213,22 @@ function viewMe() {
       '<button class="btn" data-act="import">⬆ 导入恢复</button>' +
     '</div>' +
     '<div class="u-meta" style="margin-top:8px">在线已自动同步，备份只是多留一份保险。</div></div>';
+
+  h += '<div class="sec-h"><span class="sec-n">5</span>星星屋同步</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+    '<div class="u-meta" style="margin-bottom:10px">把这里挣到的星星同步到你自己的「星星屋」积分系统：一颗数学星 = 一分。填上星星屋的地址和它的家长口令，先「测试连接」，再选对应的孩子保存；之后每关拿到星星就会自动同步过去。</div>' +
+    '<div class="fld"><label class="lbl">星星屋地址</label>' +
+      '<input class="inp" id="shAddr" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="http://192.168.1.5:8020" value="' + esc(SH.addr || "") + '"></div>' +
+    '<div class="fld"><label class="lbl">家长口令</label>' +
+      '<input class="inp" id="shPass" type="password" autocomplete="off" placeholder="' + (SH.hasPassword ? "已设置，留空表示不修改" : "星星屋的家长口令") + '"></div>' +
+    '<div class="fld"><label class="lbl">对应的孩子</label><select class="sel" id="shKid">' + shKidOptions() + '</select></div>' +
+    '<div class="row" style="flex-wrap:wrap;gap:8px">' +
+      '<button class="btn" data-act="sh-test">测试连接</button>' +
+      '<button class="btn btn-primary" data-act="sh-save">保存设置</button>' +
+      '<button class="btn" data-act="sh-sync">立即同步</button>' +
+    '</div>' +
+    '<div class="u-meta" style="margin-top:8px">' + shStatusHtml() + '</div>' +
+    '</div>';
 
   h += '<div class="card"><button class="btn btn-danger" data-act="logout" style="width:100%">退出登录，换个账号</button></div>';
   return h;
@@ -1232,6 +1343,7 @@ function finishQuiz() {
   else if (total > 0 && firstOk / total >= 0.8) stars = 2;
   else if (total > 0 && firstOk / total >= 0.6) stars = 1;
   const uid = quiz.uid;
+  const prevStars = (S.units[uid] || {}).stars || 0;
   // 随机练习不计入关卡进度
   if (quiz.mode !== "random") {
     const rec = S.units[uid] || {};
@@ -1241,6 +1353,8 @@ function finishQuiz() {
     };
   }
   markDirty();
+  // 星级涨了就把新星星同步到星星屋
+  if (quiz.mode !== "random" && stars > prevStars) autoSyncStars();
   quiz.result = { uid: uid, title: quiz.title, total: total, firstOk: firstOk, stars: stars, wrongIds: wrongIds };
   replaceTop({ page: "result" });
 }
@@ -1376,6 +1490,16 @@ function initViewer() {
     if (ptrs.size < 2) pinch = null;
     if (ptrs.size === 0) {
       const now = Date.now();
+      /* 单指横向滑动翻页：只在没有放大时生效；放大后是拖动看图 */
+      if (drag && V.zoom <= 1.05) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          if (dx < 0 && V.idx < V.pages.length - 1) { V.idx++; showPage(); }
+          else if (dx > 0 && V.idx > 0) { V.idx--; showPage(); }
+          drag = null; lastTap = 0;
+          return;
+        }
+      }
       if (now - lastTap < 300) {
         setZoom(V.zoom > 1.2 ? 1 : 2);
         V.tx = 0; V.ty = 0;
@@ -1577,8 +1701,15 @@ function padBind() {
     ev.preventDefault();
     const p = padPoint(ev);
     const last = PAD.cur.pts[PAD.cur.pts.length - 1];
-    /* 合并过密点，线条顺滑且不撑爆内存 */
-    if (last && Math.abs(last.x - p.x) < 1.2 && Math.abs(last.y - p.y) < 1.2) return;
+    /* 合并过密点，线条顺滑且不撑爆内存。
+       注意 padPoint 返回的是归一化坐标(0~1)：阈值必须换算成像素再比。
+       直接拿 1.2 去比的话条件恒成立，拖动时一个点都加不进去，
+       笔迹只剩按下那一个点 —— 表现就是「只能点、画不出线」。 */
+    if (last) {
+      const dx = (p.x - last.x) * (PAD.lw || 1);
+      const dy = (p.y - last.y) * (PAD.lh || 1);
+      if (dx * dx + dy * dy < 1.2 * 1.2) return;
+    }
     PAD.cur.pts.push(p);
     padRender();
   };
@@ -1653,7 +1784,18 @@ function padRestore() {
   padAttach("padCanvas");
 }
 
-/* 全屏专注模式 */
+/* 全屏专注模式：工具栏浮在底部，停下几秒自动隐藏，屏幕尽量让给演算 */
+let padHideTimer = null;
+function padFloatTools(show) {
+  const t = $("#padFullTools");
+  if (!t) return;
+  t.classList.toggle("hide", !show);
+}
+function padScheduleHide() {
+  if (padHideTimer) clearTimeout(padHideTimer);
+  padHideTimer = setTimeout(() => padFloatTools(false), 2800);
+}
+
 function padGoFull(on) {
   if (PAD.full === on) return;
   PAD.full = on;
@@ -1664,9 +1806,16 @@ function padGoFull(on) {
     padLoad();
     const q = quiz && quiz.items && quiz.items[quiz.idx];
     const qEl = $("#padFullQ");
-    if (qEl) qEl.textContent = q ? (quiz.idx + 1) + ". " + q.q : "";
+    if (qEl) { qEl.textContent = q ? (quiz.idx + 1) + ". " + q.q : ""; qEl.hidden = true; }
     padSyncToolbar();
     padAttach("padFullCanvas");
+    const fEl = $("#padFull");
+    if (fEl && !fEl.__padBound) {
+      fEl.__padBound = true;
+      fEl.addEventListener("pointerdown", () => { padFloatTools(true); padScheduleHide(); });
+    }
+    padFloatTools(true);
+    padScheduleHide();
   } else {
     padAttach("padCanvas");
   }
@@ -1846,6 +1995,17 @@ document.addEventListener("click", ev => {
   if (act === "logout") { logout(); return; }
   if (act === "book") { push({ page: "book", book: t.dataset.book }); return; }
   if (act === "units") { push({ page: "units", book: t.dataset.book }); return; }
+  if (act === "u-goto") {
+    const ci = parseInt(t.dataset.ci || "0", 10);
+    const book = UNITS_BOOK;
+    const el = document.getElementById("uch-" + book + "-" + ci);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const btn = document.querySelector(".u-nav-btn[data-ci=" + ci + "]");
+      if (btn) btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+    return;
+  }
   if (act === "unit") {
     const u = unitById(t.dataset.uid);
     if (u) startQuiz(u.id, u.items || [], u.name, "unit");
@@ -1953,6 +2113,12 @@ document.addEventListener("click", ev => {
   if (act === "pad-toggle") { padOpen(false); return; }
   if (act === "pad-full") { padGoFull(true); return; }
   if (act === "pad-exit-full") { padGoFull(false); return; }
+  if (act === "pad-toggle-q") {
+    const qEl = $("#padFullQ");
+    if (qEl) qEl.hidden = !qEl.hidden;
+    padFloatTools(true); padScheduleHide();
+    return;
+  }
   if (act === "pad-bg") {
     PAD.bg = t.dataset.bg || "grid";
     padSyncToolbar(); padRender();
@@ -2020,6 +2186,51 @@ document.addEventListener("click", ev => {
       ME.grade = g; ME.grade_name = GRADE_NAMES[g];
       await startData(true);
       render(); toast("已切换到" + GRADE_NAMES[g]);
+    });
+    return;
+  }
+  if (act === "sh-test") {
+    const addr = (($("#shAddr") || {}).value || "").trim();
+    const pw = (($("#shPass") || {}).value || "").trim();
+    if (!addr) { toast("先填星星屋地址"); return; }
+    toast("正在连接星星屋…");
+    apiJson("/api/starhouse/test", { method: "POST", body: { addr: addr, password: pw } }).then(r => {
+      const d = (r && r.data) || {};
+      if (!r.ok || !d.ok) { toast(d.error || "连接失败"); return; }
+      SH.children = d.children || [];
+      fillShKids();
+      toast("连接成功，星星屋里有 " + SH.children.length + " 个孩子");
+    });
+    return;
+  }
+  if (act === "sh-save") {
+    const addr = (($("#shAddr") || {}).value || "").trim();
+    const pw = (($("#shPass") || {}).value || "");
+    const sel = $("#shKid");
+    let cid = "", cname = "";
+    if (sel && sel.value !== "") {
+      cid = sel.value;
+      const opt = sel.options[sel.selectedIndex];
+      cname = (opt && (opt.getAttribute("data-name") || opt.text)) || "";
+    }
+    apiJson("/api/starhouse", { method: "POST", body: { addr: addr, password: pw, childId: cid, childName: cname } })
+      .then(async r => {
+        const d = (r && r.data) || {};
+        if (!r.ok || !d.ok) { toast(d.error || "保存失败"); return; }
+        await loadSH();
+        render();
+        toast("星星屋设置已保存");
+      });
+    return;
+  }
+  if (act === "sh-sync") {
+    toast("正在同步星星…");
+    apiJson("/api/starhouse/sync", { method: "POST", body: {} }).then(async r => {
+      const d = (r && r.data) || {};
+      if (!r.ok || !d.ok) { toast(d.error || "同步失败"); return; }
+      await loadSH();
+      render();
+      toast(d.delta ? ("已同步 " + d.delta + " 颗星星到星星屋") : (d.message || "没有需要同步的星星"));
     });
     return;
   }
@@ -2206,6 +2417,7 @@ async function startData(skipPull) {
   stack = [{ page: "home" }];
   if (!skipPull) await pullState();
   saveCache();
+  loadSH();
   render();
 }
 boot();

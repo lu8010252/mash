@@ -40,6 +40,8 @@ import os
 import secrets
 import sqlite3
 import time
+import urllib.error
+import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -188,6 +190,10 @@ def db():
             " token TEXT PRIMARY KEY, user TEXT NOT NULL, created_at REAL NOT NULL,"
             " expires_at REAL NOT NULL)"
         )
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS kv ("
+            " k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at REAL NOT NULL)"
+        )
         # 旧库升级：补上主题列
         cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "theme" not in cols:
@@ -198,6 +204,29 @@ def db():
         yield conn
     finally:
         conn.close()
+
+
+# ------------------------------------------------------------------ 键值表
+def kv_get(key, default=None):
+    """读 kv 表里的一个 JSON 值。"""
+    with db() as conn:
+        row = conn.execute("SELECT v FROM kv WHERE k = ?", (key,)).fetchone()
+    if not row:
+        return default
+    try:
+        return json.loads(row[0])
+    except Exception:
+        return default
+
+
+def kv_set(key, value):
+    """写 kv 表里的一个 JSON 值。"""
+    with db() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO kv (k, v, updated_at) VALUES (?, ?, ?)",
+            (key, json.dumps(value, ensure_ascii=False), time.time()),
+        )
+        conn.commit()
 
 
 def empty_state():
@@ -885,6 +914,186 @@ async def api_state_reset(request: Request):
     state["ts"] = time.time()
     write_state(u["user"], state)
     return {"ok": True, "scope": scope, "state": state}
+
+
+# ------------------------------------------------------------------ 星星屋同步
+SH_CFG_KEY = "starhouse:cfg:"
+SH_SYNC_KEY = "starhouse:synced:"
+
+
+def sh_total_stars(state):
+    """本地累计星星数（与前端口径一致：各关卡最高星级求和）。"""
+    units = (state or {}).get("units") or {}
+    total = 0
+    for v in units.values():
+        try:
+            total += int((v or {}).get("stars") or 0)
+        except Exception:
+            pass
+    return total
+
+
+def sh_token(password):
+    """星星屋外部接口令牌：sha256('xtd:' + 家长口令)。"""
+    return hashlib.sha256(("xtd:" + str(password or "")).encode("utf-8")).hexdigest()
+
+
+def sh_call(addr, path, method="GET", payload=None, password="", timeout=8):
+    """调用星星屋接口，返回 (http 状态码, 解析后的 JSON)。"""
+    base = str(addr or "").strip().rstrip("/")
+    if not base:
+        return 0, {"error": "还没填星星屋地址"}
+    if not (base.startswith("http://") or base.startswith("https://")):
+        base = "http://" + base
+    data = None
+    if payload is not None:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(base + path, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    req.add_header("X-Token", sh_token(password))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+            try:
+                return resp.status, json.loads(raw)
+            except Exception:
+                return resp.status, {"error": "星星屋返回的不是 JSON"}
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            return e.code, json.loads(raw)
+        except Exception:
+            return e.code, {"error": raw[:200]}
+    except Exception as e:
+        return 0, {"error": "连不上星星屋：" + str(e)}
+
+
+def sh_cfg_of(user):
+    cfg = kv_get(SH_CFG_KEY + user, {}) or {}
+    return cfg if isinstance(cfg, dict) else {}
+
+
+@app.get("/api/starhouse")
+def api_starhouse_get(request: Request):
+    """星星屋同步配置与进度（口令不回显）。"""
+    u = current_user(request)
+    if not u:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    cfg = sh_cfg_of(u["user"])
+    syn = kv_get(SH_SYNC_KEY + u["user"], {}) or {}
+    state, _ = read_state(u["user"])
+    cid = cfg.get("childId")
+    return {
+        "configured": bool(cfg.get("addr")) and cid not in (None, ""),
+        "addr": cfg.get("addr", ""),
+        "hasPassword": bool(cfg.get("password")),
+        "childId": cid,
+        "childName": cfg.get("childName", ""),
+        "totalStars": sh_total_stars(state),
+        "syncedStars": int(syn.get("stars") or 0),
+        "points": syn.get("points"),
+        "lastSync": syn.get("last") or 0,
+    }
+
+
+@app.post("/api/starhouse")
+async def api_starhouse_save(request: Request):
+    """保存星星屋地址/口令/孩子。口令留空表示不修改。"""
+    u = current_user(request)
+    if not u:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    cfg = sh_cfg_of(u["user"])
+    addr = str(body.get("addr") if body.get("addr") is not None else (cfg.get("addr") or "")).strip().rstrip("/")
+    pw = body.get("password")
+    pw = str(pw) if pw else str(cfg.get("password") or "")
+    cid = body.get("childId", cfg.get("childId"))
+    if cid in ("", None):
+        cid = None
+    else:
+        try:
+            cid = int(cid)
+        except Exception:
+            cid = None
+    cname = body.get("childName")
+    cname = str(cname) if cname is not None else str(cfg.get("childName") or "")
+    if not addr:
+        return JSONResponse({"error": "请先填星星屋地址"}, status_code=400)
+    kv_set(SH_CFG_KEY + u["user"], {"addr": addr, "password": pw, "childId": cid, "childName": cname})
+    return {"ok": True, "addr": addr, "hasPassword": bool(pw), "childId": cid, "childName": cname}
+
+
+@app.post("/api/starhouse/test")
+async def api_starhouse_test(request: Request):
+    """测试连接：列出星星屋里的孩子。"""
+    u = current_user(request)
+    if not u:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    cfg = sh_cfg_of(u["user"])
+    addr = str(body.get("addr") or cfg.get("addr") or "").strip().rstrip("/")
+    pw = str(body.get("password") or cfg.get("password") or "")
+    if not addr:
+        return JSONResponse({"error": "请先填星星屋地址"}, status_code=400)
+    status, j = sh_call(addr, "/api/ext/children", "GET", None, pw)
+    if status != 200:
+        msg = (j or {}).get("error") or ("HTTP " + str(status))
+        if status == 401:
+            msg = "口令不对，请填星星屋的家长口令"
+        elif status == 0:
+            msg = (j or {}).get("error") or "连不上星星屋"
+        return {"ok": False, "error": msg}
+    kids = j if isinstance(j, list) else []
+    return {"ok": True, "children": kids, "count": len(kids)}
+
+
+@app.post("/api/starhouse/sync")
+async def api_starhouse_sync(request: Request):
+    """把本地新增的星星同步到星星屋（增量 + 幂等）。"""
+    u = current_user(request)
+    if not u:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    cfg = sh_cfg_of(u["user"])
+    cid = cfg.get("childId")
+    if not cfg.get("addr") or cid in (None, ""):
+        return JSONResponse({"error": "还没设置星星屋地址和孩子"}, status_code=400)
+    state, _ = read_state(u["user"])
+    total = sh_total_stars(state)
+    syn = kv_get(SH_SYNC_KEY + u["user"], {}) or {}
+    synced = int(syn.get("stars") or 0)
+    seq = int(syn.get("seq") or 0)
+    delta = total - synced
+    if delta == 0:
+        return {"ok": True, "delta": 0, "total": total, "synced": synced,
+                "points": syn.get("points"), "message": "星星已经同步过了"}
+    if delta < 0:
+        # 本地星星被重置过：星星屋不回退，只把基线拉回当前值
+        kv_set(SH_SYNC_KEY + u["user"], {"stars": total, "seq": seq,
+                                        "points": syn.get("points"), "last": time.time()})
+        return {"ok": True, "delta": 0, "total": total, "synced": total,
+                "points": syn.get("points"), "message": "本地星星有减少，星星屋保持不变"}
+    ext_id = "mash:%s:%s:%s:%s" % (u["user"], cid, seq, total)
+    payload = {"childId": cid, "delta": int(delta), "extId": ext_id,
+               "reason": "数学练习", "source": "mash"}
+    status, j = sh_call(cfg["addr"], "/api/ext/score", "POST", payload, cfg.get("password") or "")
+    if status != 200:
+        msg = (j or {}).get("error") or ("HTTP " + str(status))
+        if status == 401:
+            msg = "口令不对，请检查星星屋的家长口令"
+        elif status == 0:
+            msg = (j or {}).get("error") or "连不上星星屋"
+        return {"ok": False, "error": msg}
+    points = (j or {}).get("points")
+    kv_set(SH_SYNC_KEY + u["user"], {"stars": total, "seq": seq + 1, "points": points,
+                                     "last": time.time(), "extId": ext_id})
+    return {"ok": True, "delta": int(delta), "total": total, "synced": total,
+            "points": points, "dup": bool((j or {}).get("dup"))}
 
 
 @app.get("/api/health")
