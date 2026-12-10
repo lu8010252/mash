@@ -51,7 +51,7 @@ def mk_choice(q, correct, distractors, hint, hint2, sol, lv=None):
     opts.append(correct)
     rng.shuffle(opts)
     idx = opts.index(correct)
-    full = sol + "。正确选项是“" + correct + "”，选第" + CN[idx] + "项。"
+    full = sol.rstrip("。") + "。正确选项是“" + correct + "”，选第" + CN[idx] + "项。"
     d = mk("choice", q, idx, hint, hint2, full, opts, lv=lv)
     f = sys._getframe(1)
     d["_src"] = (f.f_code.co_name, f.f_lineno)
