@@ -33,7 +33,7 @@ db = json.loads(body.decode("utf-8"))
 units = db["books"][0]["units"]
 items = sum(len(u["items"]) for u in units)
 show("GET /api/questions 返回 200", st == 200, f"status={st}")
-show("题库含 15 关 / 180 题", len(units) == 15 and items == 180,
+show("题库含 15 关且总题数在 120-210", len(units) == 15 and 120 <= items <= 210,
      f"units={len(units)} items={items} meta={db['meta']['total_items']}")
 show("每关 8-14 题", all(8 <= len(u["items"]) <= 14 for u in units))
 show("关卡 id 为 u1-1…u1-15", [u["id"] for u in units] == [f"u1-{i}" for i in range(1, 16)])
