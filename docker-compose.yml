@@ -20,8 +20,8 @@ services:
       TZ: "Asia/Shanghai"
     volumes:
       # 课本页图不进 Git，必须手动放在项目根目录的 pages/ 下
+      # （页图在别处时，可以把 pages 做成软链接指过去，例如 ln -s /pages pages）
       - ./pages:/app/pages:ro
       # 学习进度数据库（账号、进度、错题本都在这里，务必备份）
       - ./data:/app/data
-      # 题库：镜像里已内置一份，这里再挂载本地的，生成新题库后 git pull 即可生效
-      - ./questions:/app/questions:ro
+      # 题库不用挂：镜像里已经内置了 questions/，挂一个空目录反而会把它挡住
