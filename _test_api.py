@@ -1,12 +1,25 @@
 # -*- coding: utf-8 -*-
-"""本地接口实测：/api/questions、/api/state、/api/state(POST)、/pages/up/P002.jpg、/ 。"""
+"""本地接口实测：登录、/api/questions、/api/state 读写、课本页图、数据库落盘。
+
+用法：
+    python _test_api.py [BASE] [家长口令]
+BASE 默认 http://127.0.0.1:8000；口令默认取环境变量 APP_PASSCODE，再回退到 parent123。
+"""
+import http.cookiejar
 import json
 import os
 import sqlite3
+import sys
 import urllib.request
 
-BASE = "http://127.0.0.1:8000"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+PASS = sys.argv[2] if len(sys.argv) > 2 else (os.environ.get("APP_PASSCODE") or "parent123")
+DATA_DIR = os.environ.get("APP_DATA_DIR") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "data")
 ok = True
+
+cj = http.cookiejar.CookieJar()
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
 
 
 def show(name, cond, detail=""):
@@ -19,9 +32,20 @@ def req(path, method="GET", data=None):
     body = json.dumps(data).encode("utf-8") if data is not None else None
     r = urllib.request.Request(BASE + path, data=body, method=method,
                                headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(r, timeout=15) as resp:
+    with opener.open(r, timeout=15) as resp:
         return resp.status, resp.headers.get("Content-Type", ""), resp.read()
 
+
+# 0 初始化（首次运行时建立家长账号）再登录
+st, ct, body = req("/api/bootstrap")
+boot = json.loads(body.decode("utf-8"))
+if not boot.get("initialized"):
+    st, ct, body = req("/api/init", "POST", {"parent_passcode": PASS, "children": []})
+    show("POST /api/init 初始化成功", st == 200, f"status={st}")
+
+st, ct, body = req("/api/login", "POST", {"user": "parent", "passcode": PASS})
+me = json.loads(body.decode("utf-8"))
+show("POST /api/login 家长登录成功", st == 200 and me.get("user") == "parent", f"user={me.get('user')}")
 
 # 1 首页
 st, ct, body = req("/")
@@ -33,10 +57,14 @@ db = json.loads(body.decode("utf-8"))
 units = db["books"][0]["units"]
 items = sum(len(u["items"]) for u in units)
 show("GET /api/questions 返回 200", st == 200, f"status={st}")
-show("题库含 15 关且总题数在 120-210", len(units) == 15 and 120 <= items <= 210,
+show("题库含 38 关且总题数 494", len(units) == 38 and items == 494,
      f"units={len(units)} items={items} meta={db['meta']['total_items']}")
-show("每关 8-14 题", all(8 <= len(u["items"]) <= 14 for u in units))
-show("关卡 id 为 u1-1…u1-15", [u["id"] for u in units] == [f"u1-{i}" for i in range(1, 16)])
+show("每关 13 题", all(len(u["items"]) == 13 for u in units))
+expect_ids = [f"u1-{i}" for i in range(1, 16)] + [f"u2-{i}" for i in range(1, 24)]
+show("关卡 id 为 u1-1…u1-15、u2-1…u2-23", [u["id"] for u in units] == expect_ids)
+show("两个单元的页码分别指向课本", units[0]["pages"] == "P2" and units[15]["pages"] == "P18"
+     and units[-1]["pages"] == "P43",
+     f"{units[0]['pages']} {units[15]['pages']} {units[-1]['pages']}")
 
 # 3 读状态
 st, ct, body = req("/api/state")
@@ -48,7 +76,8 @@ before = json.dumps(j["state"], ensure_ascii=False, sort_keys=True)
 payload = {
     "user": "default",
     "state": {
-        "units": {"u1-1": {"stars": 3, "firstOk": 12, "total": 12, "ts": 1700000000000}},
+        "units": {"u1-1": {"stars": 3, "firstOk": 12, "total": 12, "ts": 1700000000000},
+                  "u2-1": {"stars": 2, "firstOk": 8, "total": 13, "ts": 1700000000000}},
         "wrong": {"u1-1-01": {"id": "u1-1-01", "uid": "u1-1", "q": "测试题",
                              "a": 3, "type": "input", "times": 2, "fixed": False,
                              "ts": 1700000000000}},
@@ -59,13 +88,15 @@ st, ct, body = req("/api/state", "POST", payload)
 j2 = json.loads(body.decode("utf-8"))
 show("POST /api/state 返回 200", st == 200, f"status={st}")
 show("POST 后回读含已写入的星级与错题",
-     j2["state"]["units"]["u1-1"]["stars"] == 3 and "u1-1-01" in j2["state"]["wrong"])
+     j2["state"]["units"]["u1-1"]["stars"] == 3 and "u1-1-01" in j2["state"]["wrong"]
+     and j2["state"]["units"]["u2-1"]["stars"] == 2)
 
 # 5 持久化：重新 GET
 st, ct, body = req("/api/state")
 j3 = json.loads(body.decode("utf-8"))
 after = json.dumps(j3["state"], ensure_ascii=False, sort_keys=True)
-show("GET /api/state 能读回上次写入的数据（持久化）", after != before and j3["state"]["units"]["u1-1"]["stars"] == 3)
+show("GET /api/state 能读回上次写入的数据（持久化）",
+     after != before and j3["state"]["units"]["u1-1"]["stars"] == 3)
 
 # 6 课本页图
 st, ct, body = req("/pages/up/P002.jpg")
@@ -75,12 +106,12 @@ st, ct, body = req("/pages/dn/P001.jpg")
 show("GET /pages/dn/P001.jpg 返回 200", st == 200, f"status={st} bytes={len(body)}")
 
 # 7 数据库落盘
-dbp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "math.db")
-show("data/math.db 已生成", os.path.isfile(dbp), dbp)
+dbp = os.path.join(DATA_DIR, "math.db")
+show("math.db 已生成", os.path.isfile(dbp), dbp)
 if os.path.isfile(dbp):
     conn = sqlite3.connect(dbp)
-    rows = conn.execute("SELECT user, payload FROM state").fetchall()
-    show("数据库内含 default 用户进度行", any(r[0] == "default" for r in rows), f"rows={len(rows)}")
+    rows = conn.execute("SELECT user FROM state").fetchall()
+    show("数据库内含家长账号的进度行", any(r[0] == "parent" for r in rows), f"rows={len(rows)}")
     conn.close()
 
 print("ALL PASS" if ok else "HAS FAILURE")

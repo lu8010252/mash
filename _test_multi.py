@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""多用户接口实测：初始化、登录、进度隔离、越权防护、清理进度、家长管理。
+r"""多用户接口实测：初始化、登录、进度隔离、越权防护、清理进度、家长管理。
 
 用法：.\.venv\Scripts\python.exe _test_multi.py [base_url]
 默认 base_url = http://127.0.0.1:8011
@@ -110,7 +110,9 @@ def main():
     n4 = sum(len(u["items"]) for u in q4["books"][0]["units"])
     per4 = q4["meta"]["per_unit"]
     show("三年级题量少于四年级（降一档生效）", 0 < n3 < n4, f"三年级={n3} 四年级={n4}")
-    show("四年级每关 13 题（全量）", per4 == 13 and n4 == 15 * 13, f"per_unit={per4} total={n4}")
+    n_units = len(q4["books"][0]["units"])
+    show("四年级每关 13 题（全量）", per4 == 13 and n4 == n_units * 13,
+         f"per_unit={per4} total={n4} units={n_units}")
     per3_counts = [len(u["items"]) for u in q3["books"][0]["units"]]
     lv3_total = sum(1 for u in q3["books"][0]["units"] for i in u["items"] if int(i.get("lv", 2) or 2) >= 3)
     lv4 = sorted({i.get("lv") for u in q4["books"][0]["units"] for i in u["items"]})

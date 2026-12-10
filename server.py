@@ -60,7 +60,33 @@ SESSION_TTL = 60 * 60 * 24 * 30          # 30 天
 PBKDF2_ROUNDS = 120000
 GRADES = ("3", "4", "5", "6")
 GRADE_NAMES = {"3": "三年级", "4": "四年级", "5": "五年级", "6": "六年级"}
-CHILD_AVATARS = ("🐯", "🐰", "🐼", "🦊", "🐨", "🐯", "🐹", "🐻", "🐮", "🐸")
+# 预设头像：每个账号可自选，家长也能在家长中心替孩子改
+CHILD_AVATARS = ("🐯", "🐰", "🐼", "🦊", "🐨", "🐹", "🐻", "🐮", "🐸", "🐧", "🐵", "🦉")
+
+# 预设主题：薄荷绿 / 天空蓝 / 暖阳橙 / 葡萄紫 / 樱花粉
+THEMES = {
+    "mint": {
+        "name": "薄荷绿", "brand": "#1fb29a", "dark": "#149a83", "light": "#e0f5f0",
+        "grad": "linear-gradient(135deg,#20b79d,#42d3b6)",
+    },
+    "sky": {
+        "name": "天空蓝", "brand": "#2f7fd4", "dark": "#1f66ae", "light": "#e3effb",
+        "grad": "linear-gradient(135deg,#2f86d8,#63b4ef)",
+    },
+    "sunset": {
+        "name": "暖阳橙", "brand": "#e8804a", "dark": "#c86634", "light": "#fdeee4",
+        "grad": "linear-gradient(135deg,#e8804a,#f4ab6b)",
+    },
+    "grape": {
+        "name": "葡萄紫", "brand": "#7b5cd6", "dark": "#6144b8", "light": "#eee9fb",
+        "grad": "linear-gradient(135deg,#7b5cd6,#a98af0)",
+    },
+    "rose": {
+        "name": "樱花粉", "brand": "#e0577f", "dark": "#bf4368", "light": "#fde8ef",
+        "grad": "linear-gradient(135deg,#e0577f,#f08cad)",
+    },
+}
+DEFAULT_THEME = "mint"
 
 ENV_PASSCODE = os.environ.get("APP_PASSCODE", "").strip()
 
@@ -91,6 +117,16 @@ def norm_user(u):
 def grade_of(g):
     g = str(g or "4").strip()
     return g if g in GRADES else "4"
+
+
+def theme_of(t):
+    t = str(t or "").strip()
+    return t if t in THEMES else DEFAULT_THEME
+
+
+def avatar_of(a):
+    a = str(a or "").strip()
+    return a if a in CHILD_AVATARS else CHILD_AVATARS[0]
 
 
 def grade_plan(grade):
@@ -152,6 +188,12 @@ def db():
             " token TEXT PRIMARY KEY, user TEXT NOT NULL, created_at REAL NOT NULL,"
             " expires_at REAL NOT NULL)"
         )
+        # 旧库升级：补上主题列
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "theme" not in cols:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'mint'"
+            )
         conn.commit()
         yield conn
     finally:
@@ -266,11 +308,20 @@ def load_questions(grade="4"):
                     })
                     total += len(items)
             kp_names.update(data.get("kp_names", {}) or {})
+    chapters = []
+    for b in books:
+        for u in b.get("units", []):
+            c = (u.get("chapter") or "").strip()
+            if c and c not in chapters:
+                chapters.append(c)
+    title = "苏教版四年级数学 · 上册"
+    if chapters:
+        title += "（" + "、".join(chapters) + "）"
     return {
         "meta": {
-            "title": "苏教版四年级数学 · 上册第 1 单元",
+            "title": title,
             "textbook": "苏教版 义务教育教科书 数学 四年级上册（2022 年版课程标准修订）",
-            "version": "unit01-v3-multiuser",
+            "version": "up-v4-multiuser",
             "total_items": total,
             "grade": grade_of(grade),
             "grade_name": GRADE_NAMES[grade_of(grade)],
@@ -312,7 +363,7 @@ def current_user(request):
     now = time.time()
     with db() as conn:
         row = conn.execute(
-            "SELECT s.user, s.expires_at, u.name, u.grade, u.role, u.avatar"
+            "SELECT s.user, s.expires_at, u.name, u.grade, u.role, u.avatar, u.theme"
             " FROM sessions s LEFT JOIN users u ON u.user = s.user"
             " WHERE s.token = ?", (tok,)
         ).fetchone()
@@ -327,6 +378,7 @@ def current_user(request):
     return {
         "user": row[0], "name": row[2] or row[0], "grade": grade_of(row[3]),
         "role": row[4] or "child", "avatar": row[5] or "",
+        "theme": theme_of(row[6]),
     }
 
 
@@ -418,7 +470,7 @@ def drop_session(request):
 def list_users():
     with db() as conn:
         rows = conn.execute(
-            "SELECT user, name, grade, role, avatar, created_at, last_login FROM users"
+            "SELECT user, name, grade, role, avatar, created_at, last_login, theme FROM users"
             " ORDER BY role DESC, created_at ASC"
         ).fetchall()
     return [
@@ -426,32 +478,36 @@ def list_users():
             "user": r[0], "name": r[1], "grade": grade_of(r[2]),
             "grade_name": GRADE_NAMES[grade_of(r[2])], "role": r[3],
             "avatar": r[4], "created_at": r[5], "last_login": r[6],
+            "theme": theme_of(r[7]),
         }
         for r in rows
     ]
 
 
-def create_user(name, grade, passcode, role="child"):
+def create_user(name, grade, passcode, role="child", avatar="", theme=""):
     user = norm_user(name)
     if not user:
         return None, "账号名只能用字母、数字、下划线或短横线"
     if len(str(passcode or "")) < 4:
         return None, "口令至少 4 位"
     salt = new_salt()
-    avatar = ""
-    if role == "child":
-        with db() as conn:
-            used = {r[0] for r in conn.execute("SELECT avatar FROM users").fetchall()}
-        avatar = next((a for a in CHILD_AVATARS if a not in used), CHILD_AVATARS[0])
+    if not avatar:
+        if role == "child":
+            with db() as conn:
+                used = {r[0] for r in conn.execute("SELECT avatar FROM users").fetchall()}
+            avatar = next((a for a in CHILD_AVATARS if a not in used), CHILD_AVATARS[0])
+        else:
+            avatar = ""
+    theme = theme_of(theme)
     now = time.time()
     with db() as conn:
         if conn.execute("SELECT 1 FROM users WHERE user = ?", (user,)).fetchone():
             return None, "账号 " + user + " 已存在"
         conn.execute(
             "INSERT INTO users (user, name, grade, role, pw_hash, salt, avatar,"
-            " created_at, last_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+            " theme, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
             (user, str(name).strip()[:16], grade_of(grade), role,
-             hash_pw(str(passcode), salt), salt, avatar, now),
+             hash_pw(str(passcode), salt), salt, avatar, theme, now),
         )
         conn.commit()
     return user, None
@@ -477,9 +533,14 @@ def api_bootstrap():
         "initialized": bool(users),
         "env_passcode": bool(ENV_PASSCODE),
         "parent_hint": parent_hint(),
+        "themes": [{"id": k, "name": v["name"], "brand": v["brand"],
+                    "dark": v["dark"], "light": v["light"], "grad": v["grad"]}
+                   for k, v in THEMES.items()],
+        "avatars": list(CHILD_AVATARS),
         "accounts": [
             {"user": u["user"], "name": u["name"], "grade": u["grade"],
-             "grade_name": u["grade_name"], "role": u["role"], "avatar": u["avatar"]}
+             "grade_name": u["grade_name"], "role": u["role"], "avatar": u["avatar"],
+             "theme": u["theme"]}
             for u in users
         ],
     }
@@ -538,7 +599,8 @@ async def api_login(request: Request):
 
     with db() as conn:
         row = conn.execute(
-            "SELECT name, grade, role, pw_hash, salt FROM users WHERE user = ?", (user,)
+            "SELECT name, grade, role, pw_hash, salt, avatar, theme FROM users WHERE user = ?",
+            (user,)
         ).fetchone()
     if not row:
         note_fail(user)
@@ -553,6 +615,7 @@ async def api_login(request: Request):
         "ok": True,
         "user": user, "name": row[0], "grade": grade_of(row[1]),
         "grade_name": GRADE_NAMES[grade_of(row[1])], "role": row[2],
+        "avatar": avatar_of(row[5]), "theme": theme_of(row[6]),
     })
     resp.set_cookie(
         SESSION_COOKIE, tok, httponly=True, samesite="lax",
@@ -601,6 +664,52 @@ async def api_me_put(request: Request):
     return {"ok": True, "grade": g}
 
 
+@app.put("/api/me/profile")
+async def api_me_profile(request: Request):
+    """改自己的头像与主题（不影响进度）。"""
+    u = current_user(request)
+    if not u:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    avatar = avatar_of(body.get("avatar")) if body.get("avatar") else u["avatar"]
+    theme = theme_of(body.get("theme")) if body.get("theme") else u["theme"]
+    with db() as conn:
+        conn.execute(
+            "UPDATE users SET avatar = ?, theme = ? WHERE user = ?",
+            (avatar, theme, u["user"]),
+        )
+        conn.commit()
+    return {"ok": True, "avatar": avatar, "theme": theme}
+
+
+@app.put("/api/users/{user}/profile")
+async def api_user_profile(user: str, request: Request):
+    """家长替孩子改头像与主题。"""
+    if not require_parent(request):
+        return JSONResponse({"error": "unauthorized"}, status_code=403)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    with db() as conn:
+        row = conn.execute(
+            "SELECT avatar, theme FROM users WHERE user = ?", (user,)
+        ).fetchone()
+        if not row:
+            return JSONResponse({"ok": False, "error": "账号不存在"}, status_code=404)
+        avatar = avatar_of(body.get("avatar")) if body.get("avatar") else row[0]
+        theme = theme_of(body.get("theme")) if body.get("theme") else row[1]
+        conn.execute(
+            "UPDATE users SET avatar = ?, theme = ? WHERE user = ?",
+            (avatar, theme, user),
+        )
+        conn.commit()
+    return {"ok": True, "avatar": avatar, "theme": theme}
+
+
 # ------------------------------------------------------------------ 家长管理
 def require_parent(request):
     u = current_user(request)
@@ -629,7 +738,8 @@ async def api_users_post(request: Request):
     except Exception:
         body = {}
     user, err = create_user(
-        body.get("name"), body.get("grade", "4"), body.get("passcode", "1234"), "child"
+        body.get("name"), body.get("grade", "4"), body.get("passcode", "1234"), "child",
+        body.get("avatar", ""), body.get("theme", "")
     )
     if not user:
         return JSONResponse({"ok": False, "error": err}, status_code=400)

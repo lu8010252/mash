@@ -14,6 +14,21 @@
   --gold:#eda63a; --ok:#16a06c; --ok-l:#e2f6ee; --warn:#d1861f; --warn-l:#fdf3e2; --bad:#e05555; --bad-l:#fdecec;
   --r:20px; --sh:0 8px 24px rgba(24,80,70,.08); --sh-s:0 2px 8px rgba(24,80,70,.06);
 }
+/* 主题切换：每个账号可选一套配色 */
+body[data-theme="sky"]{ --bg:#eef3fa; --brand:#2f7fd4; --brand-d:#1f66ae; --brand-l:#e3effb;
+  --brand-g:linear-gradient(135deg,#2f86d8,#63b4ef); --line:#dde8f5; --muted:#6a7f96; --ink:#1a2836;
+  --sh:0 8px 24px rgba(30,70,110,.08); --sh-s:0 2px 8px rgba(30,70,110,.06); }
+body[data-theme="sunset"]{ --bg:#fbf1ea; --brand:#e8804a; --brand-d:#c86634; --brand-l:#fdeee4;
+  --brand-g:linear-gradient(135deg,#e8804a,#f4ab6b); --line:#f2e0d3; --muted:#8c7566; --ink:#2e211a;
+  --sh:0 8px 24px rgba(120,70,35,.08); --sh-s:0 2px 8px rgba(120,70,35,.06); }
+body[data-theme="grape"]{ --bg:#f2effa; --brand:#7b5cd6; --brand-d:#6144b8; --brand-l:#eee9fb;
+  --brand-g:linear-gradient(135deg,#7b5cd6,#a98af0); --line:#e2daf6; --muted:#7a7292; --ink:#241d38;
+  --sh:0 8px 24px rgba(70,50,120,.08); --sh-s:0 2px 8px rgba(70,50,120,.06); }
+body[data-theme="rose"]{ --bg:#fbeff3; --brand:#e0577f; --brand-d:#bf4368; --brand-l:#fde8ef;
+  --brand-g:linear-gradient(135deg,#e0577f,#f08cad); --line:#f4dee6; --muted:#8d7480; --ink:#331f27;
+  --sh:0 8px 24px rgba(120,50,80,.08); --sh-s:0 2px 8px rgba(120,50,80,.06); }
+body[data-theme="mint"]{ --bg:#eef6f4; --brand:#1fb29a; --brand-d:#149a83; --brand-l:#e0f5f0;
+  --brand-g:linear-gradient(135deg,#20b79d,#42d3b6); --line:#e2eeea; --muted:#6d847f; --ink:#1c2b28; }
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
@@ -97,6 +112,9 @@ button{cursor:pointer;touch-action:manipulation}
 /* ---------- 关卡卡片 ---------- */
 .unit-list{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:768px){.unit-list{grid-template-columns:1fr 1fr}}
+.u-chapter{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 2px 0;
+  font-weight:800;font-size:1em;color:var(--brand);letter-spacing:.3px}
+.u-chapter::after{content:"";flex:1;height:1px;background:var(--line)}
 .unit-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);
   padding:15px;display:flex;flex-direction:column;gap:11px}
 .u-top{display:flex;align-items:center;gap:11px}
@@ -181,6 +199,17 @@ button{cursor:pointer;touch-action:manipulation}
 .rep-n{flex:1;min-width:0;font-size:.94em}
 .rep-v{flex:none;font-size:.86em;color:var(--muted);font-weight:700}
 
+/* ---------- 主题与头像 ---------- */
+.theme-row{display:flex;gap:10px;flex-wrap:wrap}
+.theme-pick{flex:1 1 90px;min-width:90px;border:2px solid var(--line);border-radius:16px;padding:10px 6px;
+  background:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.84em;font-weight:700}
+.theme-pick.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-l)}
+.theme-swatch{width:100%;height:30px;border-radius:9px}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.av-pick{aspect-ratio:1;min-height:44px;border-radius:14px;border:2px solid var(--line);background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:1.5em}
+.av-pick.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-l)}
+
 /* ---------- 家长中心 ---------- */
 .kid{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .kid:last-child{border-bottom:none}
@@ -236,6 +265,44 @@ button{cursor:pointer;touch-action:manipulation}
   touch-action:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 body.no-scroll{overflow:hidden}
 
+
+/* ---------- 草稿板 ---------- */
+.pad-wrap{margin-top:14px}
+.pad-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pad-toggle{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 16px;
+  border-radius:999px;border:1.5px dashed #b7d6cd;background:#fff;color:var(--brand-d);font-weight:700}
+.pad-toggle:active{background:var(--brand-l)}
+.pad-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.pad-btn{min-width:44px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font-weight:600;font-size:.88em;display:inline-flex;
+  align-items:center;justify-content:center;gap:4px}
+.pad-btn:active{background:var(--brand-l)}
+.pad-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pad-btn.wide{min-width:auto}
+.pad-colors{display:flex;gap:6px}
+.pad-dot{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);position:relative;
+  display:inline-flex;align-items:center;justify-content:center}
+.pad-dot i{width:24px;height:24px;border-radius:50%;display:block}
+.pad-dot.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-l)}
+.pad-stage{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;background:#fff;touch-action:none}
+.pad-canvas{display:block;width:100%;touch-action:none}
+.pad-hint{position:absolute;left:12px;top:10px;color:#a9b8b4;font-size:.86em;pointer-events:none}
+.pad-full{position:fixed;inset:0;z-index:70;background:#fff;display:flex;flex-direction:column}
+.pad-full .pad-bar{flex:none;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));
+  border-bottom:1px solid var(--line);background:#fff}
+.pad-full .pad-stage{flex:1;margin:0;border:none;border-radius:0;display:flex}
+.pad-full .pad-canvas{height:100%}
+.pad-full .pad-q{font-weight:700;font-size:.95em;margin-bottom:6px;line-height:1.5;
+  max-height:4.5em;overflow:hidden;color:var(--ink)}
+.pad-full .pad-tools{margin-left:0;width:100%;justify-content:center;padding-top:8px}
+body.no-scroll{overflow:hidden}
+@media (max-width:767px){
+  .pad-tools{width:100%;margin-left:0;justify-content:flex-start}
+  .pad-bar{gap:6px}
+  .pad-btn{padding:6px 10px;font-size:.84em}
+}
+
 /* ---------- 弹窗 & toast ---------- */
 .modal{position:fixed;inset:0;z-index:85;background:rgba(16,30,28,.55);display:flex;align-items:center;
   justify-content:center;padding:20px}
@@ -267,6 +334,20 @@ body.no-scroll{overflow:hidden}
     </div>
   </div>
   <div class="v-stage" id="vStage"><img id="vImg" class="v-img" alt="课本页" decoding="async"></div>
+</div>
+
+
+<div class="pad-full" id="padFull" hidden>
+  <div class="pad-bar">
+    <div style="flex:1;min-width:0">
+      <div class="pad-q" id="padFullQ"></div>
+    </div>
+    <div class="pad-tools" id="padFullTools"></div>
+    <button class="pad-btn wide" data-act="pad-exit-full">✕ 收起</button>
+  </div>
+  <div class="pad-stage">
+    <canvas id="padFullCanvas" class="pad-canvas"></canvas>
+  </div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -332,6 +413,22 @@ function parsePages(str) {
 }
 /* 统一出口：所有关卡页码都走这里 */
 function unitPages(u) { return parsePages(u && u.pages); }
+// 本册已开放的单元与对应课本页码（随题库扩充自动变化）
+function bookChapterInfo(book) {
+  const b = (DB.books || []).find(x => x.id === book);
+  const units = (b && b.units) || [];
+  const chs = [];
+  const pset = [];
+  units.forEach(u => {
+    const c = String(u.chapter || "").trim();
+    if (c && chs.indexOf(c) < 0) chs.push(c);
+    parsePages(u.chapter_pages || "").forEach(p => { if (pset.indexOf(p) < 0) pset.push(p); });
+  });
+  pset.sort((x, y) => x - y);
+  const pages = pset.length ? ("P" + pset[0] + "\u2013P" + pset[pset.length - 1]) : (CH_PAGE[book] || "");
+  const chapters = chs.map(c => "\u300a" + c + "\u300b").join("");
+  return { chapters: chapters, pages: pages, count: chs.length };
+}
 function chapterPages(u) { return parsePages(u && u.chapter_pages); }
 function unitById(id) {
   if (!DB) return null;
@@ -518,10 +615,66 @@ function wrongList(filterFixed) {
     .sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
 
+/* ---------------- 主题与头像 ---------------- */
+let THEMES = [];
+let AVATARS = [];
+let MY_THEME = "mint";
+let MY_AVATAR = "";
+
+function themeList() {
+  if (!THEMES.length) {
+    THEMES = [
+      { id: "mint", name: "薄荷绿", brand: "#1fb29a", grad: "linear-gradient(135deg,#20b79d,#42d3b6)" },
+      { id: "sky", name: "天空蓝", brand: "#2f7fd4", grad: "linear-gradient(135deg,#2f86d8,#63b4ef)" },
+      { id: "sunset", name: "暖阳橙", brand: "#e8804a", grad: "linear-gradient(135deg,#e8804a,#f4ab6b)" },
+      { id: "grape", name: "葡萄紫", brand: "#7b5cd6", grad: "linear-gradient(135deg,#7b5cd6,#a98af0)" },
+      { id: "rose", name: "樱花粉", brand: "#e0577f", grad: "linear-gradient(135deg,#e0577f,#f08cad)" }
+    ];
+  }
+  return THEMES;
+}
+function avatarList() {
+  if (!AVATARS.length) {
+    AVATARS = ["🐯","🐰","🐼","🦊","🐨","🐹","🐻","🐮","🐸","🐧","🐵","🦉"];
+  }
+  return AVATARS;
+}
+function applyTheme(id) {
+  MY_THEME = id || "mint";
+  document.body.setAttribute("data-theme", MY_THEME);
+  try { localStorage.setItem(LS_KEY + "_theme", MY_THEME); } catch (e) {}
+}
+function themePickerHtml(cur) {
+  return themeList().map(t =>
+    '<button class="theme-pick' + (cur === t.id ? " on" : "") + '" data-act="theme-pick" data-theme="' + t.id + '">' +
+    '<span class="theme-swatch" style="background:' + t.grad + '"></span>' + esc(t.name) + '</button>').join("");
+}
+function avatarPickerHtml(cur) {
+  return avatarList().map(a =>
+    '<button class="av-pick' + (cur === a ? " on" : "") + '" data-act="avatar-pick" data-av="' + a + '">' + a + '</button>').join("");
+}
+async function saveProfile(avatar, theme) {
+  const body = {};
+  if (avatar !== undefined && avatar !== null) body.avatar = avatar;
+  if (theme) body.theme = theme;
+  if (!Object.keys(body).length) return;
+  const r = await apiJson("/api/me/profile", { method: "PUT", body: body });
+  if (!r.ok) { toast("保存失败"); return; }
+  if (r.data.avatar) { MY_AVATAR = r.data.avatar; if (ME) ME.avatar = r.data.avatar; }
+  if (r.data.theme) { applyTheme(r.data.theme); if (ME) ME.theme = r.data.theme; }
+  toast("已保存");
+}
+
 /* ---------------- 页面栈 ---------------- */
 function push(page) { stack.push(page); render(); }
 function replaceTop(page) { stack[stack.length - 1] = page; render(); }
-function pop() { if (stack.length > 1) { stack.pop(); render(); } }
+function pop() {
+  if (stack.length > 1) {
+    if (PAD.full) padGoFull(false);
+    stack.pop();
+    render();
+  }
+}
 function current() { return stack[stack.length - 1] || { page: "home" }; }
 
 function render() {
@@ -542,7 +695,7 @@ function render() {
   else if (c.page === "me") html = viewMe();
   else if (c.page === "parent") html = viewParent();
   app.innerHTML = html;
-  if (c.page === "quiz") bindQuiz();
+  if (c.page === "quiz") { bindQuiz(); padRestore(); }
   window.scrollTo(0, 0);
 }
 
@@ -586,6 +739,7 @@ function viewHome() {
   const wrongN = wrongList(false).length;
   const pct = units.length ? done / units.length : 0;
   const perUnit = (DB.meta && DB.meta.per_unit) || 13;
+  const bci = bookChapterInfo("up");
   return '' +
   userChipHtml() +
   '<div class="hero">' +
@@ -593,7 +747,7 @@ function viewHome() {
       '<div class="hero-main">' +
         '<div class="hero-kicker">苏教版 · 义务教育教科书</div>' +
         '<div class="hero-t">四年级数学</div>' +
-        '<div class="hero-s">上册第 1 单元《一 两、三位数除以两位数》</div>' +
+        '<div class="hero-s">上册' + esc(bci.chapters) + '</div>' +
       '</div>' +
       '<div class="hero-av">' + esc((ME && ME.avatar) || "👤") + '</div>' +
       ringSvg(pct, 84, 9) +
@@ -607,14 +761,14 @@ function viewHome() {
   '</div>' +
   '<div class="sec-h"><span class="sec-n">1</span>选择教材</div>' +
   '<div class="grid2">' +
-    bookCard("up", "四年级上册", "第 1 单元 · " + units.length + " 关 · 每关 " + perUnit + " 题", "开始学习", false) +
-    bookCard("dn", "四年级下册", "本轮尚未开放，先把上册第 1 单元练扎实", "稍后开放", true) +
+    bookCard("up", "四年级上册", bci.count + " 个单元 · " + units.length + " 关 · 每关 " + perUnit + " 题", "开始学习", false) +
+    bookCard("dn", "四年级下册", "本轮尚未开放，先把上册练扎实", "稍后开放", true) +
   '</div>' +
   '<div class="sec-h"><span class="sec-n">2</span>我的学习</div>' +
   '<div class="grid2">' +
     '<button class="mini" data-act="wrong">📕 错题本<small>' + wrongN + ' 题待订正</small></button>' +
     '<button class="mini" data-act="random">🎲 随机练习<small>打乱 10 题</small></button>' +
-    '<button class="mini" data-act="openbook" data-book="up">📖 打开课本<small>第 1 单元 P1–P16</small></button>' +
+    '<button class="mini" data-act="openbook" data-book="up">📖 打开课本<small>' + esc(bci.pages) + '</small></button>' +
     '<button class="mini" data-act="report">📊 学习报告<small>近 7 天与各关掌握度</small></button>' +
   '</div>' +
   (ME && ME.role === "parent"
@@ -631,6 +785,7 @@ function viewBook(book) {
   const units = (b && b.units) || [];
   const total = units.reduce((s, u) => s + (u.items || []).length, 0);
   const stars = units.reduce((s, u) => s + starsOf(u.id), 0);
+  const bci = bookChapterInfo(book);
   return '' +
   '<div class="topbar">' +
     '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
@@ -639,7 +794,7 @@ function viewBook(book) {
   '</div>' +
   '<div class="card">' +
     '<div class="u-name" style="font-size:1.1em">' + esc((b && b.name) || "") + '</div>' +
-    '<div class="u-meta">第 1 单元《一 两、三位数除以两位数》 · 课本 ' + esc(CH_PAGE[book] || "") + '</div>' +
+    '<div class="u-meta">' + esc(bci.chapters) + ' · 课本 ' + esc(bci.pages) + '</div>' +
     '<div class="hero-stats" style="margin-top:12px;color:var(--ink)">' +
       '<div>关卡<b>' + units.length + '</b></div>' +
       '<div>题目<b>' + total + '</b></div>' +
@@ -660,6 +815,7 @@ function viewUnits(book) {
     '<div class="topbar-t">' + esc((b && b.name) || "") + ' · 关卡</div>' +
     '<div class="topbar-r">' + units.length + ' 关</div>' +
   '</div><div class="unit-list">';
+  let lastCh = null;
   units.forEach((u, i) => {
     const rec = S.units[u.id] || {};
     const tot = (u.items || []).length;
@@ -667,6 +823,11 @@ function viewUnits(book) {
     const pct = tot ? fo / tot : 0;
     const pages = unitPages(u);
     const p1 = pages.length ? pages[0] : 1;
+    const ch = String(u.chapter || "").trim();
+    if (ch && ch !== lastCh) {
+      h += '<div class="u-chapter">' + esc(ch) + '</div>';
+      lastCh = ch;
+    }
     h += '<div class="unit-card">' +
       '<div class="u-top">' +
         '<span class="u-no">' + (i + 1) + '</span>' +
@@ -684,7 +845,7 @@ function viewUnits(book) {
   });
   h += '</div>';
   h += '<div class="book-open"><button class="mini dashed" data-act="openbook" data-book="' + book + '">' +
-       '<span>📖 打开课本</span><small>' + esc(CH_PAGE[book] || "") + '</small></button></div>';
+       '<span>📖 打开课本</span><small>' + esc(bookChapterInfo(book).pages) + '</small></button></div>';
   return h;
 }
 
@@ -759,6 +920,18 @@ function viewQuiz() {
       '</div>' +
       '<div class="q-sub">' +
         '<button class="chip" data-act="viewbook" data-book="' + book + '" data-page="' + p1 + '">对照课本 P' + p1 + '</button>' +
+        '<button class="chip" data-act="pad-open">✏️ 草稿板</button>' +
+      '</div>' +
+      '<div class="pad-wrap" id="padPanel" hidden>' +
+        '<div class="pad-bar">' +
+          '<button class="pad-toggle" data-act="pad-toggle">📝 草稿纸<small style="font-weight:500;color:var(--muted)">点此收起</small></button>' +
+          '<div class="pad-tools" id="padTools"></div>' +
+          '<button class="pad-btn wide" data-act="pad-full">⛶ 全屏</button>' +
+        '</div>' +
+        '<div class="pad-stage">' +
+          '<canvas id="padCanvas" class="pad-canvas" style="height:190px"></canvas>' +
+          '<div class="pad-hint">在此演算，写完可收起</div>' +
+        '</div>' +
       '</div>' +
     '</main>' +
     '<aside class="pane-book">' +
@@ -892,16 +1065,23 @@ function viewMe() {
       '<div>今日<b>' + todayCount() + '</b></div>' +
     '</div></div>';
 
-  h += '<div class="sec-h"><span class="sec-n">1</span>年级</div>' +
+  h += '<div class="sec-h"><span class="sec-n">1</span>我的外观</div>' +
     '<div class="card" style="margin-bottom:12px">' +
-    '<div class="u-meta" style="margin-bottom:10px">年级决定题目难度档位：三年级取最基础的 ' +
-    ((DB.meta && DB.meta.per_unit) || 9) + ' 题，四年级全量 ' + ((DB.meta && DB.meta.per_unit) || 13) + ' 题并含拔高题。切换年级会清空本账号的关卡进度。</div>' +
+    '<div class="u-meta" style="margin-bottom:10px">主题颜色</div>' +
+    '<div class="theme-row">' + themePickerHtml(MY_THEME) + '</div>' +
+    '<div class="u-meta" style="margin:14px 0 8px">我的头像</div>' +
+    '<div class="av-grid">' + avatarPickerHtml(MY_AVATAR) + '</div></div>';
+
+  h += '<div class="sec-h"><span class="sec-n">2</span>年级</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+    '<div class="u-meta" style="margin-bottom:10px">年级决定题目难度档位：三年级每关只出最基础的 6–9 题（提前学，降一档），四年级全量 ' +
+    ((DB.meta && DB.meta.per_unit) || 13) + ' 题并含拔高题，五六年级先做拔高题。切换年级会清空本账号的关卡进度。</div>' +
     '<div class="row">' + GRADES.map(g =>
       '<button class="chip" data-act="set-grade" data-g="' + g + '"' +
       (ME && ME.grade === g ? ' style="background:var(--brand);color:#fff"' : '') + '>' +
       GRADE_NAMES[g] + '</button>').join("") + '</div></div>';
 
-  h += '<div class="sec-h"><span class="sec-n">2</span>清理进度</div>' +
+  h += '<div class="sec-h"><span class="sec-n">3</span>清理进度</div>' +
     '<div class="card" style="margin-bottom:12px">' +
     '<div class="u-meta" style="margin-bottom:10px">清理后不可恢复，请谨慎操作。</div>' +
     '<div class="row">' +
@@ -910,7 +1090,7 @@ function viewMe() {
     '</div>' +
     '<div class="u-meta" style="margin-top:8px">单关进度可在关卡列表里用「重置本关」单独清除。</div></div>';
 
-  h += '<div class="sec-h"><span class="sec-n">3</span>备份与账号</div>' +
+  h += '<div class="sec-h"><span class="sec-n">4</span>备份与账号</div>' +
     '<div class="card" style="margin-bottom:12px"><div class="row">' +
       '<button class="btn" data-act="export">⬇ 导出备份</button>' +
       '<button class="btn" data-act="import">⬆ 导入恢复</button>' +
@@ -943,6 +1123,7 @@ function viewParent() {
       (st.units_done || 0) + '/' + (st.units_total || 0) + ' 关 · ' + (st.stars || 0) + ' 星 · 错题 ' +
       (st.wrong || 0) + '</span>' +
       '<span class="kid-acts">' +
+        '<button class="btn" data-act="kid-look" data-u="' + esc(k.user) + '">外观</button>' +
         '<button class="btn" data-act="kid-grade" data-u="' + esc(k.user) + '">改年级</button>' +
         '<button class="btn" data-act="kid-pass" data-u="' + esc(k.user) + '">重置口令</button>' +
         '<button class="btn" data-act="kid-reset" data-u="' + esc(k.user) + '">清进度</button>' +
@@ -1192,6 +1373,283 @@ function initViewer() {
   window.addEventListener("resize", () => { if (!$("#viewer").hidden) { clampPan(); applyT(); } });
 }
 
+
+/* ---------------- 草稿板 ---------------- */
+/* 两种形态共用一套画布逻辑：内嵌面板与全屏专注模式。
+   坐标一律用 CSS 像素存储，画布按 devicePixelRatio 放大以保证清晰。
+   草稿内容按账号存在本地，不上云（草稿是临时演算，不是学习成果）。 */
+const PAD = {
+  open: false,
+  full: false,
+  bg: "grid",
+  color: "#1c2b28",
+  size: 2.6,
+  eraser: false,
+  strokes: [],
+  redoStack: [],
+  cache: {},
+  canvas: null,
+  ctx: null,
+  ink: null,        // 离屏墨迹层：橡皮用 destination-out 擦，纸面背景不受影响
+  paper: null,      // 离屏背景层：普通纸 / 方格纸 / 竖式数位列
+  dpr: 1,
+  lw: 0,
+  lh: 0,
+  drawing: false,
+  cur: null
+};
+
+function padKey() { return ME ? ME.user : "_anon"; }
+function padStore() {
+  if (!PAD.cache) PAD.cache = {};
+  PAD.cache[padKey()] = PAD.strokes;
+}
+function padLoad() {
+  if (!PAD.cache) PAD.cache = {};
+  const k = padKey();
+  if (!PAD.cache[k]) PAD.cache[k] = [];
+  PAD.strokes = PAD.cache[k];
+}
+function padClearAll() {
+  PAD.strokes = [];
+  PAD.redoStack = [];
+  padStore();
+}
+
+/* 背景：plain 普通纸 / grid 方格纸 / column 竖式数位列 */
+function padPaintBg(ctx, w, h) {
+  ctx.fillStyle = "#fdfdfa";
+  ctx.fillRect(0, 0, w, h);
+  if (PAD.bg === "grid") {
+    const s = 26;
+    ctx.strokeStyle = "#e6ebe8";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = s; gx < w; gx += s) { ctx.moveTo(gx + .5, 0); ctx.lineTo(gx + .5, h); }
+    for (let gy = s; gy < h; gy += s) { ctx.moveTo(0, gy + .5); ctx.lineTo(w, gy + .5); }
+    ctx.stroke();
+  } else if (PAD.bg === "column") {
+    const s = 44;
+    ctx.strokeStyle = "#dde5e2";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = s; gx < w; gx += s) { ctx.moveTo(gx + .5, 0); ctx.lineTo(gx + .5, h); }
+    ctx.stroke();
+    ctx.strokeStyle = "#eef2f0";
+    ctx.beginPath();
+    for (let gy = s; gy < h; gy += s) { ctx.moveTo(0, gy + .5); ctx.lineTo(w, gy + .5); }
+    ctx.stroke();
+  }
+}
+
+/* 两层合成：纸面（背景）+ 墨迹层（笔迹）。
+   橡皮只在墨迹层擦除，底下的方格线完好，不会留下透明破洞。 */
+function padRender() {
+  const c = PAD.canvas;
+  if (!c || !PAD.ctx || !c.width) return;
+  const ctx = PAD.ctx;
+  const dpr = PAD.dpr;
+
+  if (!PAD.paper) PAD.paper = document.createElement("canvas");
+  if (!PAD.ink) PAD.ink = document.createElement("canvas");
+  for (const layer of [PAD.paper, PAD.ink]) {
+    if (layer.width !== c.width || layer.height !== c.height) {
+      layer.width = c.width; layer.height = c.height;
+    }
+  }
+
+  // 纸面
+  const pctx = PAD.paper.getContext("2d");
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pctx.clearRect(0, 0, PAD.lw, PAD.lh);
+  padPaintBg(pctx, PAD.lw, PAD.lh);
+
+  // 墨迹
+  const ictx = PAD.ink.getContext("2d");
+  ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ictx.clearRect(0, 0, PAD.lw, PAD.lh);
+  ictx.lineCap = "round";
+  ictx.lineJoin = "round";
+  for (const st of PAD.strokes) {
+    if (!st.pts || !st.pts.length) continue;
+    ictx.globalCompositeOperation = st.tool === "eraser" ? "destination-out" : "source-over";
+    ictx.strokeStyle = st.tool === "eraser" ? "#000" : st.color;
+    ictx.fillStyle = ictx.strokeStyle;
+    /* 笔宽按归一化基准(190px 高)存储，渲染时按当前画布高度换算一次，
+       全屏放大后笔迹同步变粗，不会细得看不见。 */
+    const wScale = PAD.lh ? PAD.lh / 190 : 1;
+    ictx.lineWidth = (st.tool === "eraser" ? st.size * 3.2 : st.size) * wScale;
+    const pts = st.pts.map(padToPx);
+    ictx.beginPath();
+    if (pts.length === 1) {
+      ictx.arc(pts[0].x, pts[0].y, ictx.lineWidth / 2, 0, Math.PI * 2);
+      ictx.fill();
+    } else {
+      ictx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ictx.lineTo(pts[i].x, pts[i].y);
+      ictx.stroke();
+    }
+  }
+  ictx.globalCompositeOperation = "source-over";
+
+  // 合成到可见画布
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.drawImage(PAD.paper, 0, 0);
+  ctx.drawImage(PAD.ink, 0, 0);
+}
+
+/* 画布尺寸：笔迹以归一化坐标(0~1)存储，
+   渲染时按当前画布的 CSS 尺寸换算，所以内嵌与全屏来回切换笔迹位置不跑偏。 */
+function padSize() {
+  const c = PAD.canvas;
+  if (!c) return;
+  const rect = c.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  PAD.lw = Math.round(rect.width);
+  PAD.lh = Math.round(rect.height);
+  PAD.dpr = dpr;
+  c.width = Math.round(PAD.lw * dpr);
+  c.height = Math.round(PAD.lh * dpr);
+  PAD.ctx = c.getContext("2d");
+  padRender();
+}
+
+/* 屏幕坐标 -> 归一化坐标 */
+function padPoint(ev) {
+  const rect = PAD.canvas.getBoundingClientRect();
+  return {
+    x: rect.width ? (ev.clientX - rect.left) / rect.width : 0,
+    y: rect.height ? (ev.clientY - rect.top) / rect.height : 0
+  };
+}
+
+/* 归一化坐标 -> 当前画布 CSS 像素 */
+function padToPx(p) {
+  return { x: p.x * PAD.lw, y: p.y * PAD.lh };
+}
+
+function padBind() {
+  const c = PAD.canvas;
+  if (!c || c.__padBound) return;
+  c.__padBound = true;
+  const down = ev => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    ev.preventDefault();
+    try { c.setPointerCapture(ev.pointerId); } catch (e) {}
+    PAD.drawing = true;
+    PAD.cur = {
+      tool: PAD.eraser ? "eraser" : "pen",
+      color: PAD.color,
+      size: PAD.size || 2.6,
+      pts: [padPoint(ev)]
+    };
+    PAD.strokes.push(PAD.cur);
+    PAD.redoStack = [];
+    padStore();
+    padRender();
+  };
+  const move = ev => {
+    if (!PAD.drawing || !PAD.cur) return;
+    ev.preventDefault();
+    const p = padPoint(ev);
+    const last = PAD.cur.pts[PAD.cur.pts.length - 1];
+    /* 合并过密点，线条顺滑且不撑爆内存 */
+    if (last && Math.abs(last.x - p.x) < 1.2 && Math.abs(last.y - p.y) < 1.2) return;
+    PAD.cur.pts.push(p);
+    padRender();
+  };
+  const up = ev => {
+    if (!PAD.drawing) return;
+    PAD.drawing = false;
+    PAD.cur = null;
+    padStore();
+  };
+  c.addEventListener("pointerdown", down);
+  c.addEventListener("pointermove", move);
+  c.addEventListener("pointerup", up);
+  c.addEventListener("pointercancel", up);
+}
+
+function padToolbarHtml() {
+  const cols = ["#1c2b28", "#d94f4f", "#2f6fd0", "#1fb29a"];
+  const dots = cols.map(col =>
+    '<button class="pad-dot' + (PAD.color === col && !PAD.eraser ? " on" : "") +
+    '" data-act="pad-color" data-col="' + col + '" aria-label="笔色">' +
+    '<i style="background:' + col + '"></i></button>').join("");
+  const bgBtn = (id, label) =>
+    '<button class="pad-btn' + (PAD.bg === id ? " on" : "") + '" data-act="pad-bg" data-bg="' + id + '">' + label + '</button>';
+  return bgBtn("plain", "纸") + bgBtn("grid", "格") + bgBtn("column", "列") +
+    '<span class="pad-colors">' + dots + '</span>' +
+    '<button class="pad-btn' + (PAD.eraser ? " on" : "") + '" data-act="pad-eraser">擦</button>' +
+    '<button class="pad-btn' + (!PAD.eraser && PAD.size < 2 ? " on" : "") + '" data-act="pad-size" data-size="1.4">细</button>' +
+    '<button class="pad-btn' + (!PAD.eraser && PAD.size >= 2 && PAD.size < 4 ? " on" : "") + '" data-act="pad-size" data-size="2.6">中</button>' +
+    '<button class="pad-btn' + (!PAD.eraser && PAD.size >= 4 ? " on" : "") + '" data-act="pad-size" data-size="5">粗</button>' +
+    '<button class="pad-btn" data-act="pad-undo">↶</button>' +
+    '<button class="pad-btn" data-act="pad-redo">↷</button>' +
+    '<button class="pad-btn" data-act="pad-clear">清空</button>';
+}
+function padSyncToolbar() {
+  const bar = $("#padTools");
+  if (bar) bar.innerHTML = padToolbarHtml();
+  const fb = $("#padFullTools");
+  if (fb) fb.innerHTML = padToolbarHtml();
+}
+
+/* 绑定当前形态的画布：内嵌或全屏 */
+function padAttach(canvasId) {
+  const c = $("#" + canvasId);
+  if (!c) return;
+  PAD.canvas = c;
+  PAD.ctx = c.getContext("2d");
+  PAD.lw = 0; PAD.lh = 0;
+  padBind();
+  requestAnimationFrame(() => { padSize(); padRender(); });
+}
+
+/* 内嵌面板展开/收起 */
+function padOpen(open) {
+  PAD.open = open;
+  const el = $("#padPanel");
+  if (!el) return;
+  el.hidden = !open;
+  if (open) {
+    padLoad();
+    padSyncToolbar();
+    padAttach("padCanvas");
+  }
+}
+
+/* 答题页重新渲染后恢复草稿板（画布元素会被 innerHTML 替换掉） */
+function padRestore() {
+  if (!PAD.open || PAD.full) return;
+  const el = $("#padPanel");
+  if (!el) return;
+  el.hidden = false;
+  padSyncToolbar();
+  padAttach("padCanvas");
+}
+
+/* 全屏专注模式 */
+function padGoFull(on) {
+  if (PAD.full === on) return;
+  PAD.full = on;
+  const f = $("#padFull");
+  f.hidden = !on;
+  document.body.classList.toggle("no-scroll", on);
+  if (on) {
+    padLoad();
+    const q = quiz && quiz.items && quiz.items[quiz.idx];
+    const qEl = $("#padFullQ");
+    if (qEl) qEl.textContent = q ? (quiz.idx + 1) + ". " + q.q : "";
+    padSyncToolbar();
+    padAttach("padFullCanvas");
+  } else {
+    padAttach("padCanvas");
+  }
+}
+
 /* ---------------- 导入导出 ---------------- */
 function exportState() {
   const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
@@ -1248,6 +1706,9 @@ async function login(user, passcode) {
     return false;
   }
   ME = r.data;
+  MY_THEME = ME.theme || "mint";
+  MY_AVATAR = ME.avatar || "";
+  applyTheme(MY_THEME);
   await startData();
   return true;
 }
@@ -1382,7 +1843,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "openbook") {
     const book = t.dataset.book || "up";
-    openViewer(book, parsePages(CH_PAGE[book] || "P1–P16"), 0);
+    openViewer(book, parsePages(bookChapterInfo(book).pages), 0);
     return;
   }
   if (act === "opt") {
@@ -1466,6 +1927,63 @@ document.addEventListener("click", ev => {
     });
     return;
   }
+  if (act === "pad-open") { padOpen(true); return; }
+  if (act === "pad-toggle") { padOpen(false); return; }
+  if (act === "pad-full") { padGoFull(true); return; }
+  if (act === "pad-exit-full") { padGoFull(false); return; }
+  if (act === "pad-bg") {
+    PAD.bg = t.dataset.bg || "grid";
+    padSyncToolbar(); padRender();
+    return;
+  }
+  if (act === "pad-color") {
+    PAD.color = t.dataset.col || "#1c2b28";
+    PAD.eraser = false;
+    padSyncToolbar();
+    return;
+  }
+  if (act === "pad-eraser") { PAD.eraser = !PAD.eraser; padSyncToolbar(); return; }
+  if (act === "pad-size") {
+    PAD.size = parseFloat(t.dataset.size || "2.6") || 2.6;
+    PAD.eraser = false;
+    padSyncToolbar();
+    return;
+  }
+  if (act === "pad-undo") {
+    if (!PAD.strokes.length) { toast("没有可撤销的内容"); return; }
+    PAD.redoStack.push(PAD.strokes.pop());
+    padStore(); padRender();
+    return;
+  }
+  if (act === "pad-redo") {
+    if (!PAD.redoStack.length) { toast("没有可重做的内容"); return; }
+    PAD.strokes.push(PAD.redoStack.pop());
+    padStore(); padRender();
+    return;
+  }
+  if (act === "pad-clear") {
+    if (!PAD.strokes.length) { toast("草稿纸是空的"); return; }
+    confirmBox("清空草稿纸？", "草稿纸上的演算会全部擦掉，不可恢复。", "清空", () => {
+      padClearAll(); padRender(); toast("草稿纸已清空");
+    });
+    return;
+  }
+  if (act === "theme-pick") {
+    const th = t.dataset.theme || "mint";
+    applyTheme(th);
+    if (ME) ME.theme = th;
+    saveProfile(null, th);
+    render();
+    return;
+  }
+  if (act === "avatar-pick") {
+    const av = t.dataset.av || "";
+    MY_AVATAR = av;
+    if (ME) ME.avatar = av;
+    saveProfile(av, null);
+    render();
+    return;
+  }
   if (act === "wrong") { push({ page: "wrong" }); return; }
   if (act === "report") { push({ page: "report" }); return; }
   if (act === "me") { push({ page: "me" }); return; }
@@ -1497,6 +2015,46 @@ document.addEventListener("click", ev => {
         await loadKids();
         render();
       });
+    return;
+  }
+  if (act === "kid-look") {
+    const u = t.dataset.u;
+    const kid = KIDS.find(k => k.user === u);
+    const curA = kid ? kid.avatar : "";
+    const curT = kid ? kid.theme : "mint";
+    const body = $("#modalBody");
+    $("#modalT").textContent = u + " 的外观";
+    $("#modalD").textContent = "给孩子选头像和主题颜色";
+    body.innerHTML = '<div class="theme-row">' + themePickerHtml(curT) + '</div>' +
+      '<div class="av-grid" style="margin-top:12px">' + avatarPickerHtml(curA) + '</div>';
+    $("#modalOk").textContent = "保存";
+    $("#modal").hidden = false;
+    let pickA = curA, pickT = curT;
+    body.querySelectorAll('[data-act="theme-pick"]').forEach(el => {
+      el.addEventListener("click", () => {
+        pickT = el.dataset.theme;
+        body.querySelectorAll('[data-act="theme-pick"]').forEach(x => x.classList.remove("on"));
+        el.classList.add("on");
+      });
+    });
+    body.querySelectorAll('[data-act="avatar-pick"]').forEach(el => {
+      el.addEventListener("click", () => {
+        pickA = el.dataset.av;
+        body.querySelectorAll('[data-act="avatar-pick"]').forEach(x => x.classList.remove("on"));
+        el.classList.add("on");
+      });
+    });
+    $("#modalCancel").onclick = () => { $("#modal").hidden = true; };
+    $("#modalOk").onclick = async () => {
+      $("#modal").hidden = true;
+      const r = await apiJson("/api/users/" + encodeURIComponent(u) + "/profile", {
+        method: "PUT", body: { avatar: pickA, theme: pickT }
+      });
+      if (!r.ok) { toast("保存失败"); return; }
+      toast("已更新 " + u + " 的外观");
+      await loadKids();
+      render();
+    };
     return;
   }
   if (act === "kid-del") {
@@ -1594,10 +2152,16 @@ async function boot() {
     return;
   }
   BOOT = b.data;
+  if (BOOT.themes) THEMES = BOOT.themes;
+  if (BOOT.avatars) AVATARS = BOOT.avatars;
+  try { const t = localStorage.getItem(LS_KEY + "_theme"); if (t) applyTheme(t); } catch (e) {}
   if (!BOOT.initialized) { showInit(); return; }
   const me = await apiJson("/api/me");
   if (me.ok && me.data && me.data.user) {
     ME = me.data;
+    MY_THEME = ME.theme || "mint";
+    MY_AVATAR = ME.avatar || "";
+    applyTheme(MY_THEME);
     await startData();
     return;
   }
