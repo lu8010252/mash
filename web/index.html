@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f6fd0">
+<meta name="theme-color" content="#1fb29a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>四年级数学 · 上册第 1 单元</title>
+<meta name="mobile-web-app-capable" content="yes">
+<title>苏教版数学学习</title>
 <style>
 :root{
   --bg:#eef6f4; --card:#fff; --ink:#1c2b28; --muted:#6d847f; --line:#e2eeea;
@@ -21,27 +22,34 @@ body{
   -webkit-text-size-adjust:100%;overflow-wrap:break-word;
   padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);
   padding-bottom:env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color:transparent;
 }
 img{max-width:100%}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
 .app{max-width:1080px;margin:0 auto;padding:14px 14px 44px}
 @media (min-width:768px){body{font-size:18px}.app{padding:22px 24px 60px}}
 
 /* ---------- 控件 ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:46px;
   padding:11px 20px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);
-  font-weight:600;touch-action:manipulation;box-shadow:var(--sh-s);transition:transform .12s ease}
+  font-weight:600;box-shadow:var(--sh-s);transition:transform .12s ease}
 .btn:active{transform:translateY(1px)}
 .btn-primary{background:var(--brand-g);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(31,178,154,.28)}
 .btn-ghost{background:transparent;border-color:transparent;color:var(--muted);box-shadow:none}
-.btn-sm{min-height:38px;padding:7px 14px;box-shadow:none}
-.chip{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border-radius:999px;
+.btn-sm{min-height:40px;padding:8px 14px;font-size:.92em}
+.btn-danger{color:var(--bad);border-color:#f3cccc;background:#fff}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border-radius:999px;
   border:1.5px solid var(--brand);background:#fff;color:var(--brand-d);font-weight:600;font-size:.92em;box-shadow:var(--sh-s)}
 .chip:active{background:var(--brand-l)}
 .tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--brand-l);color:var(--brand-d);font-size:.76em;font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
+.inp{width:100%;min-height:48px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fbfdfd;font-size:16px}
+.inp:focus{outline:none;border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(31,178,154,.12)}
+.sel{min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#fbfdfd;font-size:16px}
+.lbl{font-size:.86em;color:var(--muted);font-weight:600;margin-bottom:6px;display:block}
+.fld{margin-bottom:14px}
 
 /* ---------- 首页 ---------- */
 .hero{background:var(--brand-g);color:#fff;border-radius:26px;padding:22px 20px;margin-bottom:20px;
@@ -51,6 +59,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hero-kicker{font-size:.76em;opacity:.85;letter-spacing:1px}
 .hero-t{font-size:1.5em;font-weight:800;letter-spacing:.5px;margin-top:2px}
 .hero-s{opacity:.92;margin-top:4px;font-size:.92em}
+.hero-av{flex:none;width:52px;height:52px;border-radius:18px;background:rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;font-size:1.6em}
 .ring{flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.12))}
 .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
 @media (max-width:430px){.hero-stats{grid-template-columns:repeat(2,1fr)}}
@@ -74,15 +84,15 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .book-card[aria-disabled="true"]{opacity:.72}
 .mini{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:#fff;
   border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh-s);
-  font-weight:700;min-height:52px}
+  font-weight:700;min-height:56px;text-align:left}
 .mini small{color:var(--muted);font-weight:500;font-size:.84em}
 .dashed{border:2px dashed #b7d6cd;background:transparent;box-shadow:none;color:var(--brand-d)}
 .sync{margin:16px 2px 0;color:var(--muted);font-size:.8em;text-align:center}
 
 /* ---------- 顶栏 ---------- */
 .topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.topbar-t{flex:1;font-weight:800;font-size:1.02em;text-align:center}
-.topbar-r{color:var(--muted);font-size:.84em;min-width:56px;text-align:right}
+.topbar-t{flex:1;font-weight:800;font-size:1.02em;text-align:center;min-width:0}
+.topbar-r{color:var(--muted);font-size:.84em;min-width:44px;text-align:right}
 
 /* ---------- 关卡卡片 ---------- */
 .unit-list{display:grid;grid-template-columns:1fr;gap:12px}
@@ -101,6 +111,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .bar i{display:block;height:100%;border-radius:999px;background:var(--brand-g);transition:width .4s ease}
 .u-actions{display:flex;gap:8px;flex-wrap:wrap}
 .u-actions .btn{flex:1 1 auto}
+.u-reset{flex:none;min-height:40px;padding:8px 12px;font-size:.82em;color:var(--muted);box-shadow:none}
 .book-open{margin-top:14px}
 
 /* ---------- 答题 ---------- */
@@ -115,7 +126,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   border-radius:16px;background:#fbfdfd;font-size:1.15em;font-weight:700;text-align:center;color:var(--ink)}
 .q-input:focus{outline:none;border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(31,178,154,.12)}
 .opts{display:flex;flex-direction:column;gap:10px}
-.opt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:54px;padding:13px 16px;
+.opt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:56px;padding:13px 16px;
   border:1.5px solid var(--line);border-radius:16px;background:#fbfdfd;font-weight:600;box-shadow:var(--sh-s)}
 .opt .k{flex:none;width:30px;height:30px;border-radius:50%;background:#eaf2f0;color:var(--muted);
   display:flex;align-items:center;justify-content:center;font-size:.8em;font-weight:800}
@@ -141,6 +152,14 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pane-cap{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:8px;
   font-size:.88em;color:var(--muted)}
 @media (max-width:1023px){.pane-book{display:none}}
+@media (max-width:767px){
+  .q-actions{position:sticky;bottom:calc(6px + env(safe-area-inset-bottom));z-index:6;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(8px);padding:10px;border-radius:16px;
+    box-shadow:0 -2px 14px rgba(24,80,70,.10);margin-left:-4px;margin-right:-4px}
+  .q-actions .btn{flex:1 1 44%}
+  .card{padding:15px;border-radius:18px}
+  .q-text{font-size:1.14em;line-height:1.75}
+}
 
 /* ---------- 结果 ---------- */
 .res-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
@@ -153,31 +172,80 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wrong-q{font-weight:700}
 .wrong-a{color:var(--muted);font-size:.88em;margin-top:4px}
 
+/* ---------- 报告 ---------- */
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 0 0}
+.bars i{flex:1;min-height:4px;border-radius:6px 6px 2px 2px;background:var(--brand-g);display:block}
+.bars span{flex:1;text-align:center;font-size:.68em;color:var(--muted)}
+.rep-line{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.rep-line:last-child{border-bottom:none}
+.rep-n{flex:1;min-width:0;font-size:.94em}
+.rep-v{flex:none;font-size:.86em;color:var(--muted);font-weight:700}
+
+/* ---------- 家长中心 ---------- */
+.kid{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.kid:last-child{border-bottom:none}
+.kid-av{flex:none;width:46px;height:46px;border-radius:15px;background:var(--brand-l);display:flex;
+  align-items:center;justify-content:center;font-size:1.5em}
+.kid-main{flex:1;min-width:0}
+.kid-name{font-weight:700}
+.kid-meta{font-size:.82em;color:var(--muted);margin-top:2px}
+.kid-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.kid-acts .btn{min-height:40px;font-size:.84em;padding:8px 12px}
+
+/* ---------- 登录 / 初始化 ---------- */
+.auth-wrap{max-width:460px;margin:0 auto;padding:28px 16px 40px}
+.auth-t{font-size:1.5em;font-weight:800;text-align:center;margin-bottom:6px}
+.auth-s{text-align:center;color:var(--muted);font-size:.9em;margin-bottom:22px}
+.acct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.acct{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 8px;box-shadow:var(--sh-s);
+  display:flex;flex-direction:column;align-items:center;gap:7px;min-height:110px;justify-content:center}
+.acct-av{width:50px;height:50px;border-radius:17px;background:var(--brand-g);color:#fff;font-size:1.6em;
+  display:flex;align-items:center;justify-content:center}
+.acct.parent .acct-av{background:linear-gradient(135deg,#5b7bd6,#8aa7e8)}
+.acct-n{font-weight:700;font-size:.92em;text-align:center;word-break:break-all;line-height:1.35}
+.acct-g{font-size:.74em;color:var(--muted)}
+.pin{display:flex;gap:10px;justify-content:center;margin:6px 0 4px}
+.pin input{width:100%;min-height:56px;text-align:center;font-size:1.5em;letter-spacing:8px;font-weight:800;
+  border:2px solid var(--line);border-radius:16px;background:#fbfdfd}
+.pin input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(31,178,154,.12)}
+.kid-row{display:grid;grid-template-columns:1fr 92px 96px;gap:8px;margin-bottom:8px}
+@media (max-width:480px){.kid-row{grid-template-columns:1fr 1fr}.kid-row .k-name{grid-column:1/-1}}
+@media (max-width:767px){
+  .kid-acts .btn{flex:1 1 auto}
+  .acct-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+}
+
 /* ---------- 课本查看器 ---------- */
 .viewer{position:fixed;inset:0;z-index:60;background:#0f151f;display:flex;flex-direction:column}
-.v-top{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));
-  background:#0b1119;color:#e8eef8;flex:none}
-.v-title{flex:1;font-size:.92em;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.v-tools{display:flex;align-items:center;gap:6px}
+.v-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;
+  padding-top:calc(8px + env(safe-area-inset-top));background:#0b1119;color:#e8eef8;flex:none}
+.v-title{flex:1;min-width:0;font-size:.92em;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-nav{display:flex;align-items:center;gap:6px}
+.v-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .v-btn{min-width:44px;min-height:44px;border-radius:12px;border:1px solid #2a374b;background:#18222f;
   color:#e8eef8;font-size:1.05em}
 .v-btn:active{background:#243244}
 .v-btn:disabled{opacity:.35}
-.v-page{font-size:.84em;color:#a9b8cf;min-width:66px;text-align:center}
+.v-page{font-size:.84em;color:#a9b8cf;min-width:72px;text-align:center}
+@media (max-width:520px){
+  .v-tools{flex-basis:100%;margin-left:0;justify-content:space-between}
+  .v-tools .v-btn{flex:1}
+}
 .v-stage{flex:1;position:relative;overflow:hidden;background:#080d14;touch-action:none}
 .v-img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;max-height:none;width:auto;height:auto;
   touch-action:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 body.no-scroll{overflow:hidden}
 
-/* ---------- 口令 & toast ---------- */
-.lock{position:fixed;inset:0;z-index:80;background:rgba(16,30,28,.92);display:flex;align-items:center;justify-content:center;padding:20px}
-.lock .card{width:100%;max-width:340px}
-.lock input{width:100%;min-height:50px;margin:12px 0;border:2px solid var(--line);border-radius:14px;
-  padding:10px 14px;text-align:center;letter-spacing:2px}
+/* ---------- 弹窗 & toast ---------- */
+.modal{position:fixed;inset:0;z-index:85;background:rgba(16,30,28,.55);display:flex;align-items:center;
+  justify-content:center;padding:20px}
+.modal .card{width:100%;max-width:380px}
+.modal-t{font-weight:800;font-size:1.08em;margin-bottom:8px}
+.modal-d{color:var(--muted);font-size:.92em;margin-bottom:16px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  background:#16302c;color:#fff;padding:11px 20px;border-radius:999px;z-index:90;font-size:.92em;box-shadow:var(--sh)}
+  background:#16302c;color:#fff;padding:11px 20px;border-radius:999px;z-index:90;font-size:.92em;
+  box-shadow:var(--sh);max-width:88vw;text-align:center}
 [hidden]{display:none !important}
-
 </style>
 </head>
 <body>
@@ -186,10 +254,12 @@ body.no-scroll{overflow:hidden}
 <div class="viewer" id="viewer" hidden>
   <div class="v-top">
     <div class="v-title" id="vTitle">课本</div>
-    <div class="v-tools">
+    <div class="v-nav">
       <button class="v-btn" id="vPrev" aria-label="上一页">‹</button>
       <span class="v-page" id="vPage">P1</span>
       <button class="v-btn" id="vNext" aria-label="下一页">›</button>
+    </div>
+    <div class="v-tools">
       <button class="v-btn" id="vFit" aria-label="适应窗口">适</button>
       <button class="v-btn" id="vZoomOut" aria-label="缩小">－</button>
       <button class="v-btn" id="vZoomIn" aria-label="放大">＋</button>
@@ -199,15 +269,15 @@ body.no-scroll{overflow:hidden}
   <div class="v-stage" id="vStage"><img id="vImg" class="v-img" alt="课本页" decoding="async"></div>
 </div>
 
-<div class="lock" id="lock" hidden>
+<div class="modal" id="modal" hidden>
   <div class="card">
-    <h3 style="margin:0">请输入访问口令</h3>
-    <p style="color:var(--muted);font-size:.9em;margin:6px 0 0">本机部署已开启口令保护。</p>
-    <input id="lockInput" type="password" inputmode="numeric" autocomplete="off" placeholder="口令">
-    <div class="row">
-      <button class="btn btn-primary" id="lockOk" style="flex:1">进入</button>
+    <div class="modal-t" id="modalT"></div>
+    <div class="modal-d" id="modalD"></div>
+    <div id="modalBody"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="modalCancel" style="flex:1">取消</button>
+      <button class="btn btn-primary" id="modalOk" style="flex:1">确定</button>
     </div>
-    <p id="lockErr" style="color:var(--bad);font-size:.88em;margin:10px 0 0" hidden>口令不正确，请重试。</p>
   </div>
 </div>
 
@@ -219,25 +289,35 @@ const LS_KEY = "sishu_math_v1";
 const BOOK_MAX = { up: 114, dn: 120 };
 const BOOK_NAME = { up: "四年级上册", dn: "四年级下册" };
 const CH_PAGE = { up: "P1–P16" };
+const GRADE_NAMES = { "3": "三年级", "4": "四年级", "5": "五年级", "6": "六年级" };
+const GRADES = ["3", "4", "5", "6"];
+const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
 let DB = { books: [], meta: {}, kp_names: {} };
 let LOADING = true;
-let S = { units: {}, wrong: {}, ts: 0 };
+let ME = null;                 // 当前登录用户 {user,name,grade,grade_name,role,avatar}
+let BOOT = null;               // /api/bootstrap 结果
+let S = { units: {}, wrong: {}, stats: { days: {} }, ts: 0 };
+let CACHE = { v: 2, current: "", users: {} };   // 本地缓存：多用户各自一份
 let stack = [];
 let quiz = null;
 let pushTimer = null, toastTimer = null;
 let syncMsg = "连接中…";
+let decoding = 0;
 
 /* ---------------- 工具 ---------------- */
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayKey = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
 
 function pageSrc(book, page) {
   const p = Math.max(1, Math.min(BOOK_MAX[book] || 114, page));
   return "pages/" + book + "/P" + String(p).padStart(3, "0") + ".jpg";
 }
-/* 解析 "P2" / "P1–P16" 形式的页码字符串 */
 function parsePages(str) {
   const out = [];
   String(str || "").replace(/P(\d+)\s*[–\-—~至]\s*P?(\d+)?/g, (m, a, b) => {
@@ -279,19 +359,61 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
 }
 
-/* ---------------- 状态 ---------------- */
-function loadLocal() {
+/* 通用确认弹窗 */
+function confirmBox(title, desc, okText, onOk, onInput) {
+  $("#modalT").textContent = title;
+  $("#modalD").textContent = desc || "";
+  const body = $("#modalBody");
+  if (onInput) {
+    body.innerHTML = '<input class="inp" id="modalInput" type="text" autocomplete="off" placeholder="' +
+      esc(onInput.placeholder || "") + '">';
+  } else {
+    body.innerHTML = "";
+  }
+  $("#modalOk").textContent = okText || "确定";
+  $("#modal").hidden = false;
+  const inp = $("#modalInput");
+  if (inp) {
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#modalOk").click(); } });
+    setTimeout(() => inp.focus(), 30);
+  }
+  const okBtn = $("#modalOk");
+  const oldOk = okBtn.onclick;
+  okBtn.onclick = () => {
+    const val = inp ? inp.value : null;
+    $("#modal").hidden = true;
+    okBtn.onclick = oldOk || null;
+    onOk(val);
+  };
+  $("#modalCancel").onclick = () => { $("#modal").hidden = true; };
+}
+
+/* ---------------- 本地缓存（多用户，单键） ---------------- */
+function loadCache() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) {
-      const o = JSON.parse(raw);
-      S = { units: o.units || {}, wrong: o.wrong || {}, ts: o.ts || 0 };
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== "object") return;
+    if (o.users && typeof o.users === "object") {
+      CACHE = { v: 2, current: o.current || "", users: o.users };
+    } else if (o.units) {
+      // 旧版单用户存档迁移到 default 用户
+      CACHE = { v: 2, current: "default", users: { default: { units: o.units, wrong: o.wrong || {}, stats: o.stats || { days: {} }, ts: o.ts || 0 } } };
+      saveCache();
     }
-  } catch (e) { /* 本地缓存损坏时用空状态 */ }
+  } catch (e) { /* 缓存损坏则用空状态 */ }
 }
-function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
+function saveCache() {
+  try {
+    if (ME) CACHE.users[ME.user] = S;
+    localStorage.setItem(LS_KEY, JSON.stringify(CACHE));
+  } catch (e) {}
+}
+
+/* ---------------- 状态合并 ---------------- */
 function mergeState(a, b) {
-  const out = { units: {}, wrong: {}, ts: Math.max((a && a.ts) || 0, (b && b.ts) || 0) };
+  const out = { units: {}, wrong: {}, stats: { days: {} }, ts: Math.max((a && a.ts) || 0, (b && b.ts) || 0) };
   const au = (a && a.units) || {}, bu = (b && b.units) || {};
   for (const k of new Set([...Object.keys(au), ...Object.keys(bu)])) {
     const x = au[k] || {}, y = bu[k] || {};
@@ -308,42 +430,72 @@ function mergeState(a, b) {
     const pick = (y.ts || 0) >= (x.ts || 0) ? y : x;
     out.wrong[k] = Object.assign({}, pick, { times: Math.max(x.times || 0, y.times || 0) });
   }
+  const ad = ((a && a.stats) || {}).days || {}, bd = ((b && b.stats) || {}).days || {};
+  for (const k of new Set([...Object.keys(ad), ...Object.keys(bd)])) {
+    const x = ad[k] || {}, y = bd[k] || {};
+    out.stats.days[k] = { count: Math.max(x.count || 0, y.count || 0), ts: Math.max(x.ts || 0, y.ts || 0) };
+  }
   return out;
 }
 function markDirty() {
-  S.ts = Date.now(); saveLocal();
+  S.ts = Date.now();
+  saveCache();
   clearTimeout(pushTimer);
   pushTimer = setTimeout(pushState, 600);
 }
+function bumpToday() {
+  if (!S.stats) S.stats = { days: {} };
+  if (!S.stats.days) S.stats.days = {};
+  const k = todayKey();
+  const cur = S.stats.days[k] || { count: 0, ts: 0 };
+  S.stats.days[k] = { count: (cur.count || 0) + 1, ts: Date.now() };
+}
+function todayCount() {
+  const d = ((S.stats || {}).days || {})[todayKey()];
+  return d ? (d.count || 0) : 0;
+}
+function lastDays(n) {
+  const days = ((S.stats || {}).days) || {};
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    out.push({ key: k, label: WEEK[d.getDay()], count: (days[k] || {}).count || 0 });
+  }
+  return out;
+}
 async function pushState() {
+  if (!ME) return;
   try {
     const r = await fetch("/api/state", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user: "default", state: S })
+      body: JSON.stringify({ state: S })
     });
     if (r.ok) {
       const j = await r.json();
-      if (j && j.state) { S = mergeState(S, j.state); saveLocal(); }
+      if (j && j.state) { S = mergeState(S, j.state); saveCache(); }
       setSync("云端已同步");
     }
   } catch (e) { setSync("离线中，进度已存本地"); }
 }
 async function pullState() {
+  if (!ME) return;
   try {
     const r = await fetch("/api/state");
-    if (!r.ok) return;
+    if (!r.ok) { if (r.status === 401) return onSessionLost(); return; }
     const j = await r.json();
     const remote = j.state || {};
     const before = JSON.stringify(S);
     S = mergeState(S, remote);
-    saveLocal();
+    saveCache();
     if (!remote.ts && S.ts) markDirty();
     else setSync("云端已同步");
     return before !== JSON.stringify(S);
   } catch (e) { setSync("离线中，进度已存本地"); }
 }
 function setSync(t) {
-  syncMsg = "云同步：" + t + "（本地缓存键 " + LS_KEY + "）";
+  syncMsg = "云同步：" + t;
   const el = $("#syncLine");
   if (el) el.textContent = syncMsg;
 }
@@ -357,7 +509,6 @@ function addWrong(item, uid) {
     opts: item.opts || old.opts || null, sol: item.sol, kp: item.kp,
     times: (old.times || 0) + 1, fixed: false, ts: Date.now()
   });
-  /* 题目内容随题库刷新，避免沿用旧题面 */
 }
 function fixWrong(id) {
   if (S.wrong[id]) { S.wrong[id].fixed = true; S.wrong[id].ts = Date.now(); }
@@ -387,12 +538,14 @@ function render() {
   else if (c.page === "quiz") html = viewQuiz();
   else if (c.page === "result") html = viewResult();
   else if (c.page === "wrong") html = viewWrong();
+  else if (c.page === "report") html = viewReport();
+  else if (c.page === "me") html = viewMe();
+  else if (c.page === "parent") html = viewParent();
   app.innerHTML = html;
   if (c.page === "quiz") bindQuiz();
   window.scrollTo(0, 0);
 }
 
-/* ---------------- 视图 ---------------- */
 /* ---------------- 视图辅助 ---------------- */
 function ringSvg(pct, size, stroke, color) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
@@ -415,7 +568,15 @@ function bookCard(id, name, desc, cta, off) {
     '<span class="chip" style="margin-left:auto">' + esc(cta) + '</span>' +
   '</button>';
 }
+function userChipHtml() {
+  return '<button class="mini" data-act="me" style="margin-bottom:12px">' +
+    '<span>' + esc((ME && ME.avatar) || "👤") + ' ' + esc((ME && ME.name) || "我") +
+    '<small style="display:block;font-weight:500;font-size:.78em">' +
+      esc((ME && ME.grade_name) || "") + ' · 点击进入设置</small></span>' +
+    '<span class="tag">设置</span></button>';
+}
 
+/* ---------------- 首页 ---------------- */
 function viewHome() {
   const up = (DB.books || []).find(b => b.id === "up");
   const units = (up && up.units) || [];
@@ -424,7 +585,9 @@ function viewHome() {
   const stars = units.reduce((s, u) => s + starsOf(u.id), 0);
   const wrongN = wrongList(false).length;
   const pct = units.length ? done / units.length : 0;
+  const perUnit = (DB.meta && DB.meta.per_unit) || 13;
   return '' +
+  userChipHtml() +
   '<div class="hero">' +
     '<div class="hero-row">' +
       '<div class="hero-main">' +
@@ -432,30 +595,37 @@ function viewHome() {
         '<div class="hero-t">四年级数学</div>' +
         '<div class="hero-s">上册第 1 单元《一 两、三位数除以两位数》</div>' +
       '</div>' +
+      '<div class="hero-av">' + esc((ME && ME.avatar) || "👤") + '</div>' +
       ringSvg(pct, 84, 9) +
     '</div>' +
     '<div class="hero-stats">' +
       '<div class="hstat"><b>' + done + '/' + units.length + '</b><span>已完成关卡</span></div>' +
       '<div class="hstat"><b>' + stars + '</b><span>获得星星</span></div>' +
-      '<div class="hstat"><b>' + total + '</b><span>题目总数</span></div>' +
       '<div class="hstat"><b>' + wrongN + '</b><span>待订正</span></div>' +
+      '<div class="hstat"><b>' + todayCount() + '</b><span>今日做题</span></div>' +
     '</div>' +
   '</div>' +
   '<div class="sec-h"><span class="sec-n">1</span>选择教材</div>' +
   '<div class="grid2">' +
-    bookCard("up", "四年级上册", "第 1 单元 · " + units.length + " 关 · " + total + " 题", "开始学习", false) +
+    bookCard("up", "四年级上册", "第 1 单元 · " + units.length + " 关 · 每关 " + perUnit + " 题", "开始学习", false) +
     bookCard("dn", "四年级下册", "本轮尚未开放，先把上册第 1 单元练扎实", "稍后开放", true) +
   '</div>' +
   '<div class="sec-h"><span class="sec-n">2</span>我的学习</div>' +
   '<div class="grid2">' +
     '<button class="mini" data-act="wrong">📕 错题本<small>' + wrongN + ' 题待订正</small></button>' +
+    '<button class="mini" data-act="random">🎲 随机练习<small>打乱 10 题</small></button>' +
     '<button class="mini" data-act="openbook" data-book="up">📖 打开课本<small>第 1 单元 P1–P16</small></button>' +
-    '<button class="mini" data-act="export">⬇ 导出进度<small>JSON 备份</small></button>' +
-    '<button class="mini" data-act="import">⬆ 导入进度<small>JSON 恢复</small></button>' +
+    '<button class="mini" data-act="report">📊 学习报告<small>近 7 天与各关掌握度</small></button>' +
   '</div>' +
+  (ME && ME.role === "parent"
+    ? '<div class="sec-h"><span class="sec-n">3</span>家长</div>' +
+      '<button class="mini dashed" data-act="parent"><span>👨‍👩‍👧 家长中心<small style="display:block;font-weight:500;font-size:.78em">管理孩子账号、查看各自进度</small></span><span class="chip">进入</span></button>'
+    : '<div class="sec-h"><span class="sec-n">3</span>账号</div>' +
+      '<button class="mini dashed" data-act="me"><span>⚙️ 我的设置<small style="display:block;font-weight:500;font-size:.78em">换账号、清理进度、备份</small></span><span class="chip">进入</span></button>') +
   '<p class="sync" id="syncLine">' + esc(syncMsg) + '</p>';
 }
 
+/* ---------------- 册 / 关卡 ---------------- */
 function viewBook(book) {
   const b = (DB.books || []).find(x => x.id === book);
   const units = (b && b.units) || [];
@@ -508,6 +678,7 @@ function viewUnits(book) {
       '<div class="u-actions">' +
         '<button class="btn btn-primary" data-act="unit" data-uid="' + esc(u.id) + '">开始练习</button>' +
         '<button class="chip" data-act="viewbook" data-book="' + book + '" data-page="' + p1 + '">看课本 P' + p1 + '</button>' +
+        '<button class="btn u-reset" data-act="reset-unit" data-uid="' + esc(u.id) + '">重置本关</button>' +
       '</div>' +
     '</div>';
   });
@@ -517,6 +688,7 @@ function viewUnits(book) {
   return h;
 }
 
+/* ---------------- 答题 ---------------- */
 function viewQuiz() {
   if (!quiz) return '<div class="card">题目加载中…</div>';
   const u = unitById(quiz.uid) || { name: quiz.title };
@@ -632,6 +804,7 @@ function viewResult() {
   return h;
 }
 
+/* ---------------- 错题本 ---------------- */
 function viewWrong() {
   const list = wrongList(false);
   let h = '<div class="topbar">' +
@@ -642,7 +815,7 @@ function viewWrong() {
   }
   h += '<div class="card" style="margin-bottom:12px"><div class="row">' +
     '<button class="btn btn-primary" data-act="redo-all">全部重做</button>' +
-    '<button class="btn" data-act="export">导出错题</button></div>' +
+    '<button class="btn btn-danger" data-act="clear-wrong">清空错题本</button></div>' +
     '<div class="u-meta" style="margin-top:8px">答错的题目会自动收进来，订正后自动标记。</div></div>';
   list.forEach(w => {
     const u = unitById(w.uid);
@@ -654,10 +827,138 @@ function viewWrong() {
       '<div class="row" style="margin-top:8px">' +
         '<button class="btn btn-sm" data-act="redo-one" data-id="' + esc(w.id) + '">重做</button>' +
         '<button class="btn btn-sm" data-act="reveal-wrong" data-id="' + esc(w.id) + '">看解析</button>' +
+        '<button class="btn btn-sm btn-danger" data-act="drop-wrong" data-id="' + esc(w.id) + '">移除</button>' +
       '</div>' +
       (w._show ? '<div class="sol">' + esc(w.sol || "") + '</div>' : '') +
       '</div>';
   });
+  return h;
+}
+
+/* ---------------- 学习报告 ---------------- */
+function viewReport() {
+  const days = lastDays(7);
+  const max = Math.max(1, ...days.map(d => d.count));
+  const total7 = days.reduce((s, d) => s + d.count, 0);
+  const up = (DB.books || []).find(b => b.id === "up");
+  const units = (up && up.units) || [];
+  let h = '<div class="topbar">' +
+    '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
+    '<div class="topbar-t">学习报告</div><div class="topbar-r"></div></div>';
+  h += '<div class="card" style="margin-bottom:12px">' +
+    '<div class="u-name" style="font-size:1.05em">近 7 天做题量</div>' +
+    '<div class="u-meta">累计 ' + total7 + ' 题 · 今日 ' + todayCount() + ' 题</div>' +
+    '<div class="bars">' + days.map(d =>
+      '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">' +
+      '<span style="font-size:.72em;color:var(--muted)">' + d.count + '</span>' +
+      '<i style="height:' + Math.max(4, Math.round(d.count / max * 84)) + 'px;width:100%"></i>' +
+      '<span style="font-size:.7em;margin-top:4px">' + d.label + '</span></div>').join("") +
+    '</div></div>';
+  h += '<div class="card"><div class="u-name" style="font-size:1.05em;margin-bottom:4px">各关掌握度</div>';
+  units.forEach((u, i) => {
+    const rec = S.units[u.id] || {};
+    const tot = (u.items || []).length;
+    const fo = rec.firstOk || 0;
+    const pct = tot ? Math.round(fo / tot * 100) : 0;
+    h += '<div class="rep-line">' +
+      '<span class="u-no" style="width:28px;height:28px;border-radius:9px;font-size:.8em">' + (i + 1) + '</span>' +
+      '<span class="rep-n">' + esc(u.name) + '<span class="u-meta">' + fo + '/' + tot + ' 题一次答对</span></span>' +
+      '<span class="rep-v">' + starHtml(starsOf(u.id)) + ' ' + pct + '%</span></div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+/* ---------------- 我的设置 ---------------- */
+function viewMe() {
+  const up = (DB.books || []).find(b => b.id === "up");
+  const units = (up && up.units) || [];
+  const done = units.filter(u => S.units[u.id] && (S.units[u.id].firstOk || 0) > 0).length;
+  const stars = units.reduce((s, u) => s + starsOf(u.id), 0);
+  const wrongN = wrongList(false).length;
+  let h = '<div class="topbar">' +
+    '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
+    '<div class="topbar-t">我的设置</div><div class="topbar-r"></div></div>';
+  h += '<div class="card" style="margin-bottom:12px">' +
+    '<div class="row" style="align-items:center;gap:14px">' +
+    '<span class="kid-av">' + esc((ME && ME.avatar) || "👤") + '</span>' +
+    '<span style="flex:1"><span class="kid-name">' + esc((ME && ME.name) || "我") + '</span>' +
+    '<span class="kid-meta">' + esc((ME && ME.grade_name) || "") + ' · 账号 ' + esc((ME && ME.user) || "") + '</span></span>' +
+    '</div>' +
+    '<div class="hero-stats" style="margin-top:12px;color:var(--ink)">' +
+      '<div>关卡<b>' + done + '</b></div>' +
+      '<div>星星<b>' + stars + '</b></div>' +
+      '<div>错题<b>' + wrongN + '</b></div>' +
+      '<div>今日<b>' + todayCount() + '</b></div>' +
+    '</div></div>';
+
+  h += '<div class="sec-h"><span class="sec-n">1</span>年级</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+    '<div class="u-meta" style="margin-bottom:10px">年级决定题目难度档位：三年级取最基础的 ' +
+    ((DB.meta && DB.meta.per_unit) || 9) + ' 题，四年级全量 ' + ((DB.meta && DB.meta.per_unit) || 13) + ' 题并含拔高题。切换年级会清空本账号的关卡进度。</div>' +
+    '<div class="row">' + GRADES.map(g =>
+      '<button class="chip" data-act="set-grade" data-g="' + g + '"' +
+      (ME && ME.grade === g ? ' style="background:var(--brand);color:#fff"' : '') + '>' +
+      GRADE_NAMES[g] + '</button>').join("") + '</div></div>';
+
+  h += '<div class="sec-h"><span class="sec-n">2</span>清理进度</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+    '<div class="u-meta" style="margin-bottom:10px">清理后不可恢复，请谨慎操作。</div>' +
+    '<div class="row">' +
+      '<button class="btn btn-danger" data-act="clear-wrong">清空错题本</button>' +
+      '<button class="btn btn-danger" data-act="reset-all">重置全部进度</button>' +
+    '</div>' +
+    '<div class="u-meta" style="margin-top:8px">单关进度可在关卡列表里用「重置本关」单独清除。</div></div>';
+
+  h += '<div class="sec-h"><span class="sec-n">3</span>备份与账号</div>' +
+    '<div class="card" style="margin-bottom:12px"><div class="row">' +
+      '<button class="btn" data-act="export">⬇ 导出备份</button>' +
+      '<button class="btn" data-act="import">⬆ 导入恢复</button>' +
+    '</div>' +
+    '<div class="u-meta" style="margin-top:8px">在线已自动同步，备份只是多留一份保险。</div></div>';
+
+  h += '<div class="card"><button class="btn btn-danger" data-act="logout" style="width:100%">退出登录，换个账号</button></div>';
+  return h;
+}
+
+/* ---------------- 家长中心 ---------------- */
+let KIDS = [];
+function viewParent() {
+  let h = '<div class="topbar">' +
+    '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
+    '<div class="topbar-t">家长中心</div><div class="topbar-r"></div></div>';
+  h += '<div class="card" style="margin-bottom:12px">' +
+    '<div class="u-name" style="font-size:1.05em">孩子账号</div>' +
+    '<div class="u-meta">每个孩子有独立的进度、错题本和年级档位。</div>';
+  const kids = KIDS.filter(k => k.role === "child");
+  if (!kids.length) {
+    h += '<div class="u-meta" style="margin-top:8px">还没有孩子账号，用下面的表单加一个。</div>';
+  }
+  kids.forEach(k => {
+    const st = k.stats || {};
+    h += '<div class="kid">' +
+      '<span class="kid-av">' + esc(k.avatar || "🧒") + '</span>' +
+      '<span class="kid-main"><span class="kid-name">' + esc(k.name) + '</span>' +
+      '<span class="kid-meta">' + esc(k.grade_name) + ' · 账号 ' + esc(k.user) + ' · 完成 ' +
+      (st.units_done || 0) + '/' + (st.units_total || 0) + ' 关 · ' + (st.stars || 0) + ' 星 · 错题 ' +
+      (st.wrong || 0) + '</span>' +
+      '<span class="kid-acts">' +
+        '<button class="btn" data-act="kid-grade" data-u="' + esc(k.user) + '">改年级</button>' +
+        '<button class="btn" data-act="kid-pass" data-u="' + esc(k.user) + '">重置口令</button>' +
+        '<button class="btn" data-act="kid-reset" data-u="' + esc(k.user) + '">清进度</button>' +
+        '<button class="btn btn-danger" data-act="kid-del" data-u="' + esc(k.user) + '">删除</button>' +
+      '</span></span></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="sec-h"><span class="sec-n">1</span>新增孩子账号</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+    '<div class="fld"><label class="lbl">名字</label><input class="inp" id="nkName" placeholder="例如：小明"></div>' +
+    '<div class="fld"><label class="lbl">年级</label><select class="sel" id="nkGrade">' +
+      GRADES.map(g => '<option value="' + g + '"' + (g === "4" ? " selected" : "") + '>' + GRADE_NAMES[g] + '</option>').join("") +
+    '</select></div>' +
+    '<div class="fld"><label class="lbl">登录口令（至少 4 位）</label><input class="inp" id="nkPass" type="text" inputmode="numeric" autocomplete="off" placeholder="例如：1234"></div>' +
+    '<button class="btn btn-primary" data-act="kid-add" style="width:100%">创建账号</button></div>';
   return h;
 }
 
@@ -698,16 +999,17 @@ function submitAnswer() {
   if (it.type === "choice" && st.choice === null) { toast("先选一个答案"); return; }
   if (it.type === "input" && !String(st.val || "").trim()) { toast("先填答案"); return; }
   st.attempts += 1;
+  if (st.attempts === 1) bumpToday();
   const ok = isCorrect(it, st);
   if (ok) {
     st.done = true;
     st.firstOk = (st.attempts === 1);
-    fixWrong(it.id);                 // 订正过就标记为已订正
+    fixWrong(it.id);
   } else {
     st.wrong += 1;
     addWrong(it, quiz.uid);
-    markDirty();
   }
+  markDirty();
   render();
 }
 function nextQuestion() {
@@ -727,18 +1029,33 @@ function finishQuiz() {
   else if (total > 0 && firstOk / total >= 0.8) stars = 2;
   else if (total > 0 && firstOk / total >= 0.6) stars = 1;
   const uid = quiz.uid;
-  const rec = S.units[uid] || {};
-  S.units[uid] = {
-    stars: Math.max(rec.stars || 0, stars), firstOk: Math.max(rec.firstOk || 0, firstOk),
-    total: Math.max(rec.total || 0, total), ts: Date.now()
-  };
+  // 随机练习不计入关卡进度
+  if (quiz.mode !== "random") {
+    const rec = S.units[uid] || {};
+    S.units[uid] = {
+      stars: Math.max(rec.stars || 0, stars), firstOk: Math.max(rec.firstOk || 0, firstOk),
+      total: Math.max(rec.total || 0, total), ts: Date.now()
+    };
+  }
   markDirty();
   quiz.result = { uid: uid, title: quiz.title, total: total, firstOk: firstOk, stars: stars, wrongIds: wrongIds };
   replaceTop({ page: "result" });
 }
+function randomItems(n) {
+  const pool = [];
+  for (const b of DB.books || []) {
+    for (const u of b.units || []) {
+      for (const it of u.items || []) pool.push(Object.assign({}, it, { uid: u.id }));
+    }
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  return pool.slice(0, n);
+}
 
 /* ---------------- 课本查看器 ---------------- */
-/* 缩放模型：zoom=1 = 整页塞进窗口（永远看得见整张课本页），可放大到 3 倍，也可一键缩回 */
 const V = { book: "up", pages: [1], idx: 0, zoom: 1, tx: 0, ty: 0 };
 let ptrs = new Map(), pinch = null, drag = null, lastTap = 0;
 
@@ -765,14 +1082,13 @@ function showPage() {
 }
 function closeViewer() {
   $("#viewer").hidden = true;
-  $("#vImg").src = "";          // 关闭时清空 src，避免占内存
+  $("#vImg").src = "";
   document.body.classList.remove("no-scroll");
   ptrs.clear(); pinch = null; drag = null;
 }
 function updateLabel() {
   $("#vPage").textContent = "P" + V.pages[V.idx] + " · " + Math.round(V.zoom * 100) + "%";
 }
-/* 整页塞进窗口时的显示比例 */
 function fitScale() {
   const img = $("#vImg"), stage = $("#vStage");
   const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -802,7 +1118,6 @@ function clampPan() {
   V.tx = Math.min(mx, Math.max(-mx, V.tx));
   V.ty = Math.min(my, Math.max(-my, V.ty));
 }
-/* 以 (px,py) 为锚点缩放；px 为空则绕内容中心缩放 */
 function setZoom(z, px, py) {
   const prev = V.zoom;
   V.zoom = Math.min(3, Math.max(1, z));
@@ -858,7 +1173,7 @@ function initViewer() {
     if (ptrs.size < 2) pinch = null;
     if (ptrs.size === 0) {
       const now = Date.now();
-      if (now - lastTap < 300) {          // 双击：整页 ⇄ 放大
+      if (now - lastTap < 300) {
         setZoom(V.zoom > 1.2 ? 1 : 2);
         V.tx = 0; V.ty = 0;
         clampPan(); applyT();
@@ -882,10 +1197,10 @@ function exportState() {
   const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "sishu_math_state.json";
+  a.download = "sishu_math_" + (ME ? ME.user : "state") + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast("已导出进度文件");
+  toast("已导出备份文件");
 }
 function importState() {
   const inp = document.createElement("input");
@@ -897,14 +1212,145 @@ function importState() {
     rd.onload = () => {
       try {
         const o = JSON.parse(rd.result);
-        S = mergeState(S, { units: o.units || {}, wrong: o.wrong || {}, ts: Date.now() });
-        saveLocal(); markDirty(); render();
-        toast("已导入进度");
+        S = mergeState(S, { units: o.units || {}, wrong: o.wrong || {}, stats: o.stats || { days: {} }, ts: Date.now() });
+        saveCache(); markDirty(); render();
+        toast("已导入备份");
       } catch (e) { toast("文件格式不对"); }
     };
     rd.readAsText(f);
   };
   inp.click();
+}
+
+/* ---------------- 会话 ---------------- */
+function onSessionLost() {
+  ME = null;
+  toast("登录已过期，请重新登录");
+  showLogin();
+}
+async function apiJson(path, opts) {
+  opts = opts || {};
+  const init = { method: opts.method || "GET", headers: {} };
+  if (opts.body !== undefined) {
+    init.headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(opts.body);
+  }
+  const r = await fetch(path, init);
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, data: j };
+}
+async function login(user, passcode) {
+  const r = await apiJson("/api/login", { method: "POST", body: { user: user, passcode: passcode } });
+  if (!r.ok) {
+    const msg = (r.data && r.data.error) || "登录失败";
+    toast(msg);
+    return false;
+  }
+  ME = r.data;
+  await startData();
+  return true;
+}
+async function logout() {
+  try { await fetch("/api/logout", { method: "POST" }); } catch (e) {}
+  ME = null;
+  stack = [];
+  showLogin();
+}
+
+/* ---------------- 登录 / 初始化界面 ---------------- */
+function showLogin() {
+  const app = $("#app");
+  const accounts = (BOOT && BOOT.accounts) || [];
+  const kids = accounts.filter(a => a.role === "child");
+  const parent = accounts.find(a => a.role === "parent");
+  let h = '<div class="auth-wrap">' +
+    '<div class="auth-t">苏教版数学学习</div>' +
+    '<div class="auth-s">选择账号，进入学习</div>';
+  if (parent) {
+    h += '<div class="acct-grid" style="margin-bottom:14px">' +
+      '<button class="acct parent" data-act="pick" data-u="' + esc(parent.user) + '" data-name="' + esc(parent.name) + '">' +
+      '<span class="acct-av">👨‍👩‍👧</span><span class="acct-n">' + esc(parent.name) + '</span>' +
+      '<span class="acct-g">家长 · 管理孩子</span></button></div>';
+  }
+  h += '<div class="acct-grid">' + kids.map(a =>
+    '<button class="acct" data-act="pick" data-u="' + esc(a.user) + '" data-name="' + esc(a.name) + '">' +
+    '<span class="acct-av">' + esc(a.avatar || "🧒") + '</span>' +
+    '<span class="acct-n">' + esc(a.name) + '</span>' +
+    '<span class="acct-g">' + esc(a.grade_name) + '</span></button>').join("") + '</div>';
+  if (!kids.length && !parent) {
+    h += '<div class="card" style="text-align:center;color:var(--muted)">还没有账号</div>';
+  }
+  h += '<p class="sync">学习进度自动同步到服务器，换设备登录同一账号即可接着练。</p></div>';
+  app.innerHTML = h;
+}
+
+function showPin(user, name) {
+  const app = $("#app");
+  app.innerHTML = '<div class="auth-wrap">' +
+    '<div class="auth-t">输入口令</div>' +
+    '<div class="auth-s">' + esc(name) + '（' + esc(user) + '）</div>' +
+    '<div class="card">' +
+      '<div class="pin"><input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••"></div>' +
+      '<button class="btn btn-primary" id="pinOk" style="width:100%;margin-top:10px">进入</button>' +
+      '<button class="btn btn-ghost" id="pinBack" style="width:100%;margin-top:8px">换个账号</button>' +
+    '</div></div>';
+  const inp = $("#pinInput");
+  inp.focus();
+  const go = async () => {
+    const ok = await login(user, inp.value);
+    if (ok) toast("欢迎回来，" + name);
+  };
+  $("#pinOk").addEventListener("click", go);
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  $("#pinBack").addEventListener("click", showLogin);
+}
+
+function showInit() {
+  const app = $("#app");
+  const envPwd = BOOT && BOOT.env_passcode;
+  app.innerHTML = '<div class="auth-wrap">' +
+    '<div class="auth-t">第一次使用</div>' +
+    '<div class="auth-s">设置家长口令，并给孩子建账号</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+      '<div class="fld"><label class="lbl">家长口令' + (envPwd ? '（由服务器指定，在 docker-compose 里改）' : '（至少 4 位）') + '</label>' +
+      '<input class="inp" id="initParent" type="text" autocomplete="off" placeholder="家长登录口令"' + (envPwd ? " disabled" : "") + '></div>' +
+      '<div class="u-meta">' + esc((BOOT && BOOT.parent_hint) || "") + '</div>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+      '<div class="u-name" style="font-size:1.02em;margin-bottom:10px">孩子账号</div>' +
+      '<div id="kidRows"></div>' +
+      '<button class="btn btn-sm" id="addKid" style="width:100%;margin-top:6px">+ 再加一个孩子</button>' +
+    '</div>' +
+    '<button class="btn btn-primary" id="initOk" style="width:100%">完成，开始使用</button>' +
+    '</div>';
+  const rows = $("#kidRows");
+  function addRow() {
+    const d = document.createElement("div");
+    d.className = "kid-row";
+    d.innerHTML = '<input class="inp k-name" placeholder="名字">' +
+      '<select class="sel k-grade">' + GRADES.map(g =>
+        '<option value="' + g + '"' + (g === "4" ? " selected" : "") + '>' + GRADE_NAMES[g] + '</option>').join("") + '</select>' +
+      '<input class="inp k-pass" type="text" inputmode="numeric" autocomplete="off" placeholder="口令">';
+    rows.appendChild(d);
+  }
+  addRow();
+  $("#addKid").addEventListener("click", addRow);
+  $("#initOk").addEventListener("click", async () => {
+    const parentPw = $("#initParent").value;
+    const children = [];
+    $$(".kid-row", rows).forEach(r => {
+      const name = $(".k-name", r).value.trim();
+      if (!name) return;
+      children.push({ name: name, grade: $(".k-grade", r).value, passcode: $(".k-pass", r).value.trim() || "1234" });
+    });
+    const r = await apiJson("/api/init", { method: "POST", body: { parent_passcode: parentPw, children: children } });
+    if (!r.ok) { toast((r.data && r.data.error) || "初始化失败"); return; }
+    const b = await apiJson("/api/bootstrap");
+    BOOT = b.data;
+    if (envPwd) { showLogin(); toast("初始化完成，请用家长口令登录"); }
+    else { const ok = await login("parent", parentPw); if (ok) toast("初始化完成"); }
+  });
 }
 
 /* ---------------- 事件 ---------------- */
@@ -913,11 +1359,19 @@ document.addEventListener("click", ev => {
   if (!t) return;
   const act = t.dataset.act;
   if (act === "back") { pop(); return; }
+  if (act === "pick") { showPin(t.dataset.u, t.dataset.name); return; }
+  if (act === "logout") { logout(); return; }
   if (act === "book") { push({ page: "book", book: t.dataset.book }); return; }
   if (act === "units") { push({ page: "units", book: t.dataset.book }); return; }
   if (act === "unit") {
     const u = unitById(t.dataset.uid);
     if (u) startQuiz(u.id, u.items || [], u.name, "unit");
+    return;
+  }
+  if (act === "random") {
+    const items = randomItems(10);
+    if (!items.length) { toast("题库还没加载好"); return; }
+    startQuiz("__random__", items, "随机练习", "random");
     return;
   }
   if (act === "viewbook") {
@@ -944,6 +1398,7 @@ document.addEventListener("click", ev => {
   if (act === "next") { nextQuestion(); return; }
   if (act === "retry") {
     if (!quiz) return;
+    if (quiz.mode === "random") { const items = randomItems(10); if (items.length) startQuiz("__random__", items, "随机练习", "random"); return; }
     const u = unitById(quiz.uid);
     if (u) startQuiz(u.id, u.items || [], u.name, "unit");
     return;
@@ -972,10 +1427,144 @@ document.addEventListener("click", ev => {
     if (w) { w._show = !w._show; render(); }
     return;
   }
+  if (act === "drop-wrong") {
+    const id = t.dataset.id;
+    confirmBox("移除这道错题？", "移除后不再出现在错题本里。", "移除", () => {
+      delete S.wrong[id];
+      markDirty(); render(); toast("已移除");
+    });
+    return;
+  }
+  if (act === "clear-wrong") {
+    const n = wrongList(false).length;
+    if (!n) { toast("错题本已经是空的"); return; }
+    confirmBox("清空错题本？", "将删除 " + n + " 道待订正错题，清理后不可恢复。", "清空", async () => {
+      const r = await apiJson("/api/state/reset", { method: "POST", body: { scope: "wrong" } });
+      if (r.ok && r.data && r.data.state) S = r.data.state;
+      else S.wrong = {};
+      saveCache(); markDirty(); render(); toast("错题本已清空");
+    });
+    return;
+  }
+  if (act === "reset-unit") {
+    const uid = t.dataset.uid;
+    const u = unitById(uid);
+    confirmBox("重置本关进度？", "「" + (u ? u.name : uid) + "」的星级与一次答对记录会清零。", "重置", async () => {
+      const r = await apiJson("/api/state/reset", { method: "POST", body: { scope: "unit", unit: uid } });
+      if (r.ok && r.data && r.data.state) S = r.data.state;
+      else delete S.units[uid];
+      saveCache(); markDirty(); render(); toast("本关进度已重置");
+    });
+    return;
+  }
+  if (act === "reset-all") {
+    confirmBox("重置全部进度？", "所有关卡进度和错题本都会清空，清理后不可恢复。", "全部重置", async () => {
+      const r = await apiJson("/api/state/reset", { method: "POST", body: { scope: "all" } });
+      if (r.ok && r.data && r.data.state) S = r.data.state;
+      else { S.units = {}; S.wrong = {}; }
+      saveCache(); markDirty(); render(); toast("全部进度已重置");
+    });
+    return;
+  }
   if (act === "wrong") { push({ page: "wrong" }); return; }
+  if (act === "report") { push({ page: "report" }); return; }
+  if (act === "me") { push({ page: "me" }); return; }
   if (act === "export") { exportState(); return; }
   if (act === "import") { importState(); return; }
+  if (act === "set-grade") {
+    const g = t.dataset.g;
+    if (ME && ME.grade === g) { toast("当前就是这个年级"); return; }
+    confirmBox("切换到" + GRADE_NAMES[g] + "？", "题目难度档位会随之改变，本账号的关卡进度将被清空。", "切换", async () => {
+      const r = await apiJson("/api/me", { method: "PUT", body: { grade: g } });
+      if (!r.ok) { toast("切换失败"); return; }
+      ME.grade = g; ME.grade_name = GRADE_NAMES[g];
+      await startData(true);
+      render(); toast("已切换到" + GRADE_NAMES[g]);
+    });
+    return;
+  }
+  if (act === "parent") { loadKids().then(() => { push({ page: "parent" }); }); return; }
+  if (act === "kid-add") {
+    const name = $("#nkName").value.trim();
+    const grade = $("#nkGrade").value;
+    const passcode = $("#nkPass").value.trim();
+    if (!name) { toast("先填名字"); return; }
+    if (passcode.length < 4) { toast("口令至少 4 位"); return; }
+    apiJson("/api/users", { method: "POST", body: { name: name, grade: grade, passcode: passcode } })
+      .then(async r => {
+        if (!r.ok) { toast((r.data && r.data.error) || "创建失败"); return; }
+        toast("账号已创建");
+        await loadKids();
+        render();
+      });
+    return;
+  }
+  if (act === "kid-del") {
+    const u = t.dataset.u;
+    confirmBox("删除账号 " + u + "？", "该账号的进度与错题本会一并删除，不可恢复。", "删除", async () => {
+      const r = await apiJson("/api/users/" + encodeURIComponent(u), { method: "DELETE" });
+      if (!r.ok) { toast("删除失败"); return; }
+      toast("已删除");
+      await loadKids();
+      render();
+    });
+    return;
+  }
+  if (act === "kid-reset") {
+    const u = t.dataset.u;
+    confirmBox("清空 " + u + " 的进度？", "关卡进度与错题本全部清空，不可恢复。", "清空", async () => {
+      const r = await apiJson("/api/users/" + encodeURIComponent(u) + "/reset", { method: "POST" });
+      if (!r.ok) { toast("操作失败"); return; }
+      toast("已清空");
+      await loadKids();
+      render();
+    });
+    return;
+  }
+  if (act === "kid-pass") {
+    const u = t.dataset.u;
+    confirmBox("重置 " + u + " 的口令？", "该账号当前登录会失效，需要用新口令重新登录。", "重置", async () => {
+      const r = await apiJson("/api/users/" + encodeURIComponent(u) + "/passcode", { method: "POST", body: { passcode: "1234" } });
+      if (!r.ok) { toast("操作失败"); return; }
+      toast("口令已重置为 1234");
+    });
+    return;
+  }
+  if (act === "kid-grade") {
+    const u = t.dataset.u;
+    const kid = KIDS.find(k => k.user === u);
+    const cur = kid ? kid.grade : "4";
+    confirmBox("修改 " + u + " 的年级", "修改后题目难度档位随之改变，该账号关卡进度会清空。", "改成三年级",
+      () => changeKidGrade(u, "3"), null);
+    // 自定义年级选择
+    setTimeout(() => {
+      const body = $("#modalBody");
+      body.innerHTML = '<div class="row">' + GRADES.map(g =>
+        '<button class="chip" data-act="kg-pick" data-u="' + esc(u) + '" data-g="' + g + '"' +
+        (g === cur ? ' style="background:var(--brand);color:#fff"' : '') + '>' + GRADE_NAMES[g] + '</button>').join("") + '</div>';
+      body.querySelectorAll(".chip").forEach(c => {
+        c.addEventListener("click", () => {
+          $("#modal").hidden = true;
+          changeKidGrade(u, c.dataset.g);
+        });
+      });
+    }, 10);
+    return;
+  }
 });
+function changeKidGrade(u, g) {
+  apiJson("/api/users/" + encodeURIComponent(u) + "/grade", { method: "POST", body: { grade: g } })
+    .then(async r => {
+      if (!r.ok) { toast("修改失败"); return; }
+      toast("已改为" + GRADE_NAMES[g]);
+      await loadKids();
+      render();
+    });
+}
+async function loadKids() {
+  const r = await apiJson("/api/users");
+  if (r.ok && r.data && r.data.users) KIDS = r.data.users;
+}
 function findItem(id) {
   if (!DB) return null;
   for (const b of DB.books) {
@@ -997,22 +1586,28 @@ document.addEventListener("keydown", e => {
 
 /* ---------------- 启动 ---------------- */
 async function boot() {
-  loadLocal();
+  loadCache();
   initViewer();
-  stack = [{ page: "home" }];
-  render();
-  try {
-    const r = await fetch("/api/auth");
-    const j = await r.json();
-    if (j && j.need && !j.ok) {
-      $("#lock").hidden = false;
-      $("#lockInput").focus();
-      return;
-    }
-  } catch (e) { /* 未连上后端时仍可离线用本地缓存 */ }
-  await startData();
+  const b = await apiJson("/api/bootstrap");
+  if (!b.ok) {
+    $("#app").innerHTML = '<div class="card" style="text-align:center;color:var(--bad)">连不上服务器，请确认服务已启动。</div>';
+    return;
+  }
+  BOOT = b.data;
+  if (!BOOT.initialized) { showInit(); return; }
+  const me = await apiJson("/api/me");
+  if (me.ok && me.data && me.data.user) {
+    ME = me.data;
+    await startData();
+    return;
+  }
+  showLogin();
 }
-async function startData() {
+async function startData(skipPull) {
+  if (!ME) return;
+  const cached = CACHE.users[ME.user];
+  S = cached ? mergeState(cached, { units: {}, wrong: {}, stats: { days: {} }, ts: 0 })
+             : { units: {}, wrong: {}, stats: { days: {} }, ts: 0 };
   try {
     const r = await fetch("/api/questions");
     if (!r.ok) throw new Error("bad status");
@@ -1022,22 +1617,11 @@ async function startData() {
     toast("题库加载失败，请检查服务是否启动");
   }
   LOADING = false;
-  await pullState();
+  stack = [{ page: "home" }];
+  if (!skipPull) await pullState();
+  saveCache();
   render();
 }
-$("#lockOk").addEventListener("click", async () => {
-  const code = $("#lockInput").value;
-  try {
-    const r = await fetch("/api/login", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ passcode: code })
-    });
-    if (r.ok) { $("#lock").hidden = true; $("#lockErr").hidden = true; await startData(); }
-    else { $("#lockErr").hidden = false; }
-  } catch (e) { $("#lockErr").hidden = false; }
-});
-$("#lockInput").addEventListener("keydown", e => { if (e.key === "Enter") $("#lockOk").click(); });
-
 boot();
 </script>
 </body>

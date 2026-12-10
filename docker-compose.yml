@@ -7,11 +7,14 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # 留空 = 免密直进；设置后前端弹窗校验一次
+      # 家长口令。留空 = 首次打开网页时自行设置家长口令并创建孩子账号；
+      # 设置后家长口令固定为此值，孩子账号由家长在「家长中心」里创建。
       APP_PASSCODE: "${APP_PASSCODE:-}"
       APP_DATA_DIR: "/app/data"
       TZ: "Asia/Shanghai"
     volumes:
+      # 课本页图不进 Git，必须手动放在项目根目录的 pages/ 下
       - ./pages:/app/pages:ro
+      # 学习进度数据库（账号、进度、错题本都在这里，务必备份）
       - ./data:/app/data
       - ./questions:/app/questions:ro

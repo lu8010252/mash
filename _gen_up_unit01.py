@@ -24,6 +24,7 @@ import math
 import os
 import random
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MAP_FILE = os.path.join(ROOT, "知识点地图.md")
@@ -45,11 +46,18 @@ def round10(x):
     return int(math.floor(x / 10.0 + 0.5)) * 10
 
 
+def _mark(d):
+    """记录出题来源（调用者函数名 + 调用行号），用于自动标注难度层级。"""
+    f = sys._getframe(2)
+    d["_src"] = (f.f_code.co_name, f.f_lineno)
+    return d
+
+
 def mk(t, q, a, hint, hint2, sol, opts=None):
     d = {"type": t, "q": q, "a": a, "hint": hint, "hint2": hint2, "sol": sol}
     if opts is not None:
         d["opts"] = opts
-    return d
+    return _mark(d)
 
 
 def mk_choice(q, correct, distractors, hint, hint2, sol):
@@ -58,7 +66,10 @@ def mk_choice(q, correct, distractors, hint, hint2, sol):
     rng.shuffle(opts)
     idx = opts.index(correct)
     full = sol + "。正确选项是“" + correct + "”，选第" + CN[idx] + "项。"
-    return mk("choice", q, idx, hint, hint2, full, opts)
+    d = mk("choice", q, idx, hint, hint2, full, opts)
+    f = sys._getframe(1)
+    d["_src"] = (f.f_code.co_name, f.f_lineno)
+    return d
 
 
 def div_case(b_lo=11, b_hi=49, q_lo=2, q_hi=19, max_a=999, r_allow=True):
@@ -571,6 +582,19 @@ def gen_a1_7():
                       "上一层分到的份数里，再平均分成更小的份。",
                       f"{total}÷{a}={total // a}（本），{total // a}÷{b}={c}（本）"))
     for _ in range(3):
+        # 变式：连除逆向，先求班级总数再求年级数
+        a2 = rng.randint(2, 6)
+        b2 = rng.randint(2, 6)
+        c2 = rng.randint(2, 6)
+        total2 = a2 * b2 * c2
+        out.append(mk("input",
+                      f"学校把 {total2} 本图书平均分给若干个年级，每个年级有 {b2} 个班，"
+                      f"每个班分到 {c2} 本，一共有（ ）个年级",
+                      a2,
+                      "先想一共有多少个班，再想有多少个年级。",
+                      "用书的总数除以每班的本数，再除以每个年级的班数。",
+                      f"{total2}÷{c2}={total2 // c2}（个班），{total2 // c2}÷{b2}={a2}（个年级）"))
+    for _ in range(3):
         out.append(g_three_step())
     out.append(g_uniform())
     out.append(g_uniform())
@@ -592,6 +616,19 @@ def gen_a1_8():
                       "先由梨树求桃树，再把两种树合起来。",
                       "有关联的两个条件要配成一组用。",
                       f"桃树：{x}×{k}={x * k}（棵），一共 {x}＋{x * k}={x + x * k}（棵）"))
+    for _ in range(3):
+        # 变式：已知两种树总数与倍数关系，反推其中一种
+        k2 = rng.randint(2, 4)
+        x2 = rng.randint(3, 18)
+        z2 = x2 * (k2 + 1)
+        out.append(mk("input",
+                      f"果园里梨树和桃树一共有 {z2} 棵，桃树的棵数是梨树的 {k2} 倍，"
+                      f"桃树有（ ）棵",
+                      x2 * k2,
+                      "先求出梨树有多少棵，再求桃树。",
+                      "把两种树看成几份，梨树是其中的一份，桃树是其中几份。",
+                      f"一共 {k2 + 1} 份，梨树：{z2}÷{k2 + 1}={x2}（棵），"
+                      f"桃树：{x2}×{k2}={x2 * k2}（棵）"))
     for _ in range(3):
         out.append(g_three_step())
     out.append(g_reverse_product())
@@ -744,6 +781,20 @@ def gen_a1_13():
                       "想：每袋装同样多，一共能装几袋。",
                       "用除法算一算。",
                       f"{w * n}÷{w}={n}（袋）"))
+    for _ in range(3):
+        # 变式：先乘后除，先算总量再平均分
+        a3 = rng.randint(2, 6)
+        b3 = rng.randint(2, 9)
+        ab3 = a3 * b3
+        cands = [d for d in range(2, 7) if ab3 % d == 0]
+        c3 = rng.choice(cands)
+        out.append(mk("input",
+                      f"学校买来 {a3} 箱彩笔，每箱 {b3} 支，一共 {ab3} 支，"
+                      f"平均分给 {c3} 个班，每个班分到（ ）支",
+                      ab3 // c3,
+                      "先算出一共有多少支，再想每个班分几支。",
+                      "先乘后除，用总数除以班数。",
+                      f"{a3}×{b3}={ab3}（支），{ab3}÷{c3}={ab3 // c3}（支）"))
     out.append(g_ceil_pack())
     out.append(g_ceil_pack())
     out.append(g_floor_share())
@@ -869,6 +920,30 @@ def make_filler():
     return g_judge()
 
 
+def assign_levels(items):
+    """按出题来源自动标注难度层级 lv：
+
+    · 拔高题（g_* 生成器产出）→ lv=3
+    · 知识点生成器直出的题，按调用行号分组：第一组是课本基础题（lv=1），
+      其余是课内变式/中等题（lv=2）
+    标注结果写进题库 JSON 的 "lv" 字段，供按年级分档取题使用。
+    """
+    groups = {}
+    for it in items:
+        name, line = it.pop("_src")
+        groups.setdefault(name, []).append((line, it))
+    for name, lst in groups.items():
+        if name.startswith("g_"):
+            for _, it in lst:
+                it["lv"] = 3
+        else:
+            lst.sort(key=lambda x: x[0])
+            first = lst[0][0]
+            for line, it in lst:
+                it["lv"] = 1 if line == first else 2
+    return items
+
+
 def main():
     kps = parse_map()
     units = []
@@ -897,6 +972,7 @@ def main():
             seen.add(k)
             items.append(it)
         items = items[:PER_UNIT]
+        assign_levels(items)
         for n, it in enumerate(items, 1):
             it["id"] = f"u1-{i}-{n:02d}"
             it["kp"] = kp
