@@ -1541,6 +1541,7 @@ const PAD = {
   strokes: [],
   redoStack: [],
   snap: null,          // 最近一次「清空」前的笔迹，按一次撤销可整张恢复
+  snapKey: "",         // 上面那份快照属于哪个账号，换账号后不拿来恢复
   cache: {},
   canvas: null,
   ctx: null,
@@ -1567,6 +1568,7 @@ function padLoad() {
 function padClearAll(keepUndo) {
   /* keepUndo：把清空前的笔迹留一份，之后按一次撤销就能整张捡回来 */
   PAD.snap = (keepUndo && PAD.strokes.length) ? PAD.strokes : null;
+  PAD.snapKey = PAD.snap ? padKey() : "";
   PAD.strokes = [];
   PAD.redoStack = [];
   padStore();
@@ -1704,6 +1706,7 @@ function padBind() {
     PAD.strokes.push(PAD.cur);
     PAD.redoStack = [];
     PAD.snap = null;      // 又开始新的一笔，之前那次「清空」就不再留着了
+    PAD.snapKey = "";
     padStore();
     padRender();
   };
@@ -2156,9 +2159,10 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "pad-undo") {
-    if (PAD.snap) {                       // 先把刚才清空掉的那张纸整张捡回来
+    if (PAD.snap && PAD.snapKey === padKey()) {   // 先把刚才清空掉的那张纸整张捡回来
       PAD.strokes = PAD.snap;
       PAD.snap = null;
+      PAD.snapKey = "";
       padStore(); padRender();
       toast("已恢复刚才清空的草稿纸");
       return;
