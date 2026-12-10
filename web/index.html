@@ -305,6 +305,9 @@ body.no-scroll{overflow:hidden}
   padding:0;display:flex;align-items:center;justify-content:center}
 .pad-fab-exit{top:calc(8px + env(safe-area-inset-top));right:8px}
 .pad-fab-q{top:calc(8px + env(safe-area-inset-top));left:8px;font-size:.95em}
+.pad-fab-clear{top:calc(8px + env(safe-area-inset-top));left:60px;width:auto;min-width:56px;
+  height:44px;padding:0 12px;border-radius:999px;font-size:.86em;color:#b3453f;
+  border:1px dashed #e2b3af}
 .pad-fab-t{top:calc(8px + env(safe-area-inset-top));right:60px;font-size:1.15em}
 .pad-fab.on{background:var(--brand-l);border-color:var(--brand)}
 .pad-full-q{position:absolute;z-index:3;left:8px;right:8px;top:calc(60px + env(safe-area-inset-top));
@@ -358,6 +361,7 @@ body.no-scroll{overflow:hidden}
 
 <div class="pad-full" id="padFull" hidden>
   <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="显示题目">题</button>
+  <button class="pad-fab pad-fab-clear" data-act="pad-clear-full" aria-label="清空草稿纸">清空</button>
   <button class="pad-fab pad-fab-t" data-act="pad-toggle-tools" aria-label="显示画笔工具">🖊</button>
   <button class="pad-fab pad-fab-exit" data-act="pad-exit-full" aria-label="收起全屏草稿板">✕</button>
   <div class="pad-full-q" id="padFullQ" hidden></div>
@@ -1536,6 +1540,7 @@ const PAD = {
   eraser: false,
   strokes: [],
   redoStack: [],
+  snap: null,          // 最近一次「清空」前的笔迹，按一次撤销可整张恢复
   cache: {},
   canvas: null,
   ctx: null,
@@ -1559,7 +1564,9 @@ function padLoad() {
   if (!PAD.cache[k]) PAD.cache[k] = [];
   PAD.strokes = PAD.cache[k];
 }
-function padClearAll() {
+function padClearAll(keepUndo) {
+  /* keepUndo：把清空前的笔迹留一份，之后按一次撤销就能整张捡回来 */
+  PAD.snap = (keepUndo && PAD.strokes.length) ? PAD.strokes : null;
   PAD.strokes = [];
   PAD.redoStack = [];
   padStore();
@@ -1696,6 +1703,7 @@ function padBind() {
     };
     PAD.strokes.push(PAD.cur);
     PAD.redoStack = [];
+    PAD.snap = null;      // 又开始新的一笔，之前那次「清空」就不再留着了
     padStore();
     padRender();
   };
@@ -1728,7 +1736,7 @@ function padBind() {
   c.addEventListener("pointercancel", up);
 }
 
-function padToolbarHtml() {
+function padToolbarHtml(withClear) {
   const cols = ["#1c2b28", "#d94f4f", "#2f6fd0", "#1fb29a"];
   const dots = cols.map(col =>
     '<button class="pad-dot' + (PAD.color === col && !PAD.eraser ? " on" : "") +
@@ -1744,13 +1752,13 @@ function padToolbarHtml() {
     '<button class="pad-btn' + (!PAD.eraser && PAD.size >= 4 ? " on" : "") + '" data-act="pad-size" data-size="5">粗</button>' +
     '<button class="pad-btn" data-act="pad-undo">↶</button>' +
     '<button class="pad-btn" data-act="pad-redo">↷</button>' +
-    '<button class="pad-btn" data-act="pad-clear">清空</button>';
+    (withClear ? '<button class="pad-btn" data-act="pad-clear">清空</button>' : "");
 }
 function padSyncToolbar() {
   const bar = $("#padTools");
-  if (bar) bar.innerHTML = padToolbarHtml();
+  if (bar) bar.innerHTML = padToolbarHtml(true);    // 内嵌工具栏保留「清空」（有二次确认）
   const fb = $("#padFullTools");
-  if (fb) fb.innerHTML = padToolbarHtml();
+  if (fb) fb.innerHTML = padToolbarHtml(false);   // 全屏把「清空」单独放到左上角
 }
 
 /* 绑定当前形态的画布：内嵌或全屏 */
@@ -2148,6 +2156,13 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "pad-undo") {
+    if (PAD.snap) {                       // 先把刚才清空掉的那张纸整张捡回来
+      PAD.strokes = PAD.snap;
+      PAD.snap = null;
+      padStore(); padRender();
+      toast("已恢复刚才清空的草稿纸");
+      return;
+    }
     if (!PAD.strokes.length) { toast("没有可撤销的内容"); return; }
     PAD.redoStack.push(PAD.strokes.pop());
     padStore(); padRender();
@@ -2164,6 +2179,13 @@ document.addEventListener("click", ev => {
     confirmBox("清空草稿纸？", "草稿纸上的演算会全部擦掉，不可恢复。", "清空", () => {
       padClearAll(); padRender(); toast("草稿纸已清空");
     });
+    return;
+  }
+  if (act === "pad-clear-full") {
+    if (!PAD.strokes.length) { toast("草稿纸是空的"); return; }
+    /* 全屏里这个按钮是独立放在角落的，不容易误触，所以不再二次确认；
+       万一误点了，按工具栏的「撤销」还能把整张纸找回来 */
+    padClearAll(true); padRender(); toast("草稿纸已清空，误点了点撤销可恢复");
     return;
   }
   if (act === "theme-pick") {
