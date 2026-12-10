@@ -1,8 +1,9 @@
 services:
   math-app:
     # 用仓库发布的镜像（GHCR，amd64 + arm64 双架构）。
-    # 面板更新时会先拉取这个镜像；不要再用本地构建标签（如 sishu-math-app:unit01），
-    # 那种名字在任何仓库里都不存在，一拉就报 pull access denied。
+    # 面板更新/创建编排时会先拉取这个镜像。
+    # 注意：image 必须是仓库里的真实地址，不能写成自己起的本地构建标签，
+    # 那种名字在任何镜像仓库里都不存在，一拉就报 pull access denied。
     image: ghcr.io/lu8010252/mash:latest
     build:
       context: .
