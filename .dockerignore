@@ -1,0 +1,20 @@
+# 构建上下文只留代码：页图几百 MB、数据库、虚拟环境都不该进镜像
+pages/
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.git/
+.github/
+.gitignore
+.gitattributes
+小学/
+*.zip
+提示词_*.md
+_verify_skipped.txt
+_*.py

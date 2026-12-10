@@ -47,6 +47,10 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # 不要生成 provenance / sbom 证明附件：它们会在镜像索引里留下 unknown/unknown 条目，
+          # 部分面板和旧版 Docker 拉取多架构镜像时会因此报错
+          provenance: false
+          sbom: false
 
       - name: 输出镜像信息
         run: echo 镜像已推送到 ghcr.io/${{ github.repository }}

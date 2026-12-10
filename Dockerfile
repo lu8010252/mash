@@ -12,8 +12,10 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY server.py /app/server.py
 COPY web /app/web
+# 题库（约 1.6 MB）直接打进镜像，镜像自包含；compose 里仍会挂载本地 questions/ 覆盖它
+COPY questions /app/questions
 
-# pages/ 与 questions/ 通过 docker-compose 挂载（页图几百 MB，不进镜像）
+# pages/ 通过 docker-compose 挂载（页图几百 MB，不进镜像）
 RUN mkdir -p /app/data
 
 EXPOSE 8000
