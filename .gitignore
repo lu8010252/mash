@@ -1,0 +1,25 @@
+# 课本页图：几百 MB，严禁推进 Git
+pages/
+
+# 本地进度与数据库（多设备同步的本地副本）
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# 仅本机使用的需求文档（不随仓库上传）
+提示词_*.md
+
+# 教材原书 PDF 与压缩包
+小学/
+*.zip
+
+.DS_Store

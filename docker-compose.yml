@@ -1,0 +1,17 @@
+services:
+  math-app:
+    build: .
+    image: sishu-math-app:unit01
+    container_name: sishu-math-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # 留空 = 免密直进；设置后前端弹窗校验一次
+      APP_PASSCODE: "${APP_PASSCODE:-}"
+      APP_DATA_DIR: "/app/data"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - ./pages:/app/pages:ro
+      - ./data:/app/data
+      - ./questions:/app/questions:ro
