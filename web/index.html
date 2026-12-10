@@ -296,7 +296,7 @@ body.no-scroll{overflow:hidden}
   overflow:hidden;background:#fff;touch-action:none}
 .pad-canvas{display:block;width:100%;touch-action:none}
 .pad-hint{position:absolute;left:12px;top:10px;color:#a9b8b4;font-size:.86em;pointer-events:none}
-/* 全屏专注模式：画布铺满整屏，工具栏浮在底部并自动隐藏，把空间尽量让给演算 */
+/* 全屏专注模式：画布铺满整屏，题目和工具都手动唤出，不自己冒出来抢地方 */
 .pad-full{position:fixed;inset:0;z-index:70;background:#fff}
 .pad-full .pad-stage{position:absolute;inset:0;margin:0;border:none;border-radius:0;display:block}
 .pad-full .pad-canvas{width:100%;height:100%;display:block}
@@ -305,7 +305,9 @@ body.no-scroll{overflow:hidden}
   padding:0;display:flex;align-items:center;justify-content:center}
 .pad-fab-exit{top:calc(8px + env(safe-area-inset-top));right:8px}
 .pad-fab-q{top:calc(8px + env(safe-area-inset-top));left:8px;font-size:.95em}
-.pad-full-q{position:absolute;z-index:3;left:60px;right:60px;top:calc(8px + env(safe-area-inset-top));
+.pad-fab-t{top:calc(8px + env(safe-area-inset-top));right:60px;font-size:1.15em}
+.pad-fab.on{background:var(--brand-l);border-color:var(--brand)}
+.pad-full-q{position:absolute;z-index:3;left:8px;right:8px;top:calc(60px + env(safe-area-inset-top));
   padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.12);
   font-weight:600;font-size:.9em;line-height:1.55;max-height:32%;overflow:auto;color:var(--ink)}
 .pad-full .pad-tools-float{position:absolute;z-index:3;left:8px;right:8px;
@@ -356,6 +358,7 @@ body.no-scroll{overflow:hidden}
 
 <div class="pad-full" id="padFull" hidden>
   <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="显示题目">题</button>
+  <button class="pad-fab pad-fab-t" data-act="pad-toggle-tools" aria-label="显示画笔工具">🖊</button>
   <button class="pad-fab pad-fab-exit" data-act="pad-exit-full" aria-label="收起全屏草稿板">✕</button>
   <div class="pad-full-q" id="padFullQ" hidden></div>
   <div class="pad-stage">
@@ -1784,16 +1787,16 @@ function padRestore() {
   padAttach("padCanvas");
 }
 
-/* 全屏专注模式：工具栏浮在底部，停下几秒自动隐藏，屏幕尽量让给演算 */
-let padHideTimer = null;
+/* 全屏专注模式：工具栏浮在底部，只有点右上角「笔」才出来，画布上不再自己冒出来 */
 function padFloatTools(show) {
   const t = $("#padFullTools");
   if (!t) return;
   t.classList.toggle("hide", !show);
-}
-function padScheduleHide() {
-  if (padHideTimer) clearTimeout(padHideTimer);
-  padHideTimer = setTimeout(() => padFloatTools(false), 2800);
+  const fab = document.querySelector("#padFull .pad-fab-t");
+  if (fab) {
+    fab.classList.toggle("on", !!show);
+    fab.setAttribute("aria-label", show ? "收起画笔工具" : "显示画笔工具");
+  }
 }
 
 function padGoFull(on) {
@@ -1812,10 +1815,13 @@ function padGoFull(on) {
     const fEl = $("#padFull");
     if (fEl && !fEl.__padBound) {
       fEl.__padBound = true;
-      fEl.addEventListener("pointerdown", () => { padFloatTools(true); padScheduleHide(); });
+      /* 落笔就收起工具栏，把整块屏幕让给演算；工具栏自己不再自动弹出 */
+      fEl.addEventListener("pointerdown", (e) => {
+        const t = e.target;
+        if (t && (t.id === "padFullCanvas" || t.tagName === "CANVAS")) padFloatTools(false);
+      });
     }
-    padFloatTools(true);
-    padScheduleHide();
+    padFloatTools(false);
   } else {
     padAttach("padCanvas");
   }
@@ -2116,7 +2122,11 @@ document.addEventListener("click", ev => {
   if (act === "pad-toggle-q") {
     const qEl = $("#padFullQ");
     if (qEl) qEl.hidden = !qEl.hidden;
-    padFloatTools(true); padScheduleHide();
+    return;
+  }
+  if (act === "pad-toggle-tools") {
+    const t = $("#padFullTools");
+    if (t) padFloatTools(t.classList.contains("hide"));
     return;
   }
   if (act === "pad-bg") {
