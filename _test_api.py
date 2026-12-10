@@ -14,7 +14,7 @@ import urllib.request
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 PASS = sys.argv[2] if len(sys.argv) > 2 else (os.environ.get("APP_PASSCODE") or "parent123")
-DATA_DIR = os.environ.get("APP_DATA_DIR") or os.path.join(
+DATA_DIR = (len(sys.argv) > 3 and sys.argv[3]) or os.environ.get("APP_DATA_DIR") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "data")
 ok = True
 
@@ -57,14 +57,32 @@ db = json.loads(body.decode("utf-8"))
 units = db["books"][0]["units"]
 items = sum(len(u["items"]) for u in units)
 show("GET /api/questions 返回 200", st == 200, f"status={st}")
-show("题库含 38 关且总题数 494", len(units) == 38 and items == 494,
+# 期望值从题库目录动态推导，避免每加一个单元就要改断言
+QDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "questions")
+expect_ids, exp_items, first_page, last_page = [], 0, "", ""
+for _i in range(1, 100):
+    _f = os.path.join(QDIR, f"questions_unit{_i:02d}.json")
+    if not os.path.isfile(_f):
+        break
+    with open(_f, encoding="utf-8") as _fh:
+        _d = json.load(_fh)
+    _us = _d["books"][0]["units"]
+    expect_ids += [u["id"] for u in _us]
+    exp_items += sum(len(u["items"]) for u in _us)
+    if not first_page:
+        first_page = _us[0]["pages"]
+    last_page = _us[-1]["pages"]
+
+show(f"题库含 {len(expect_ids)} 关且总题数 {exp_items}",
+     len(units) == len(expect_ids) and items == exp_items,
      f"units={len(units)} items={items} meta={db['meta']['total_items']}")
 show("每关 13 题", all(len(u["items"]) == 13 for u in units))
-expect_ids = [f"u1-{i}" for i in range(1, 16)] + [f"u2-{i}" for i in range(1, 24)]
-show("关卡 id 为 u1-1…u1-15、u2-1…u2-23", [u["id"] for u in units] == expect_ids)
-show("两个单元的页码分别指向课本", units[0]["pages"] == "P2" and units[15]["pages"] == "P18"
-     and units[-1]["pages"] == "P43",
-     f"{units[0]['pages']} {units[15]['pages']} {units[-1]['pages']}")
+show("关卡 id 顺序与题库文件一致",
+     [u["id"] for u in units] == expect_ids,
+     f"{expect_ids[0]}…{expect_ids[-1]}")
+show("首末关卡页码指向课本",
+     units[0]["pages"] == first_page and units[-1]["pages"] == last_page,
+     f"{units[0]['pages']} {units[-1]['pages']}")
 
 # 3 读状态
 st, ct, body = req("/api/state")

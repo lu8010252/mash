@@ -15,10 +15,22 @@ questions/                 题库 JSON（由生成脚本产出，容器内只读
 pages/up/P001-P114.jpg     上册课本页图（印刷页码 1:1 对应）
 pages/dn/P001-P120.jpg     下册课本页图
 data/math.db               账号 / 学习进度 / 星级 / 错题本（SQLite，多设备共享）
+_gen_common.py             第 3~6 单元共用的出题框架（难度配平/去重/写盘/通用拔高题型）
 _gen_up_unit01.py          题库生成器（第 1 单元 除法）：读知识点地图，答案全部由 Python 计算
 _gen_up_unit02.py          题库生成器（第 2 单元 周长与面积）
+_gen_up_unit03.py          题库生成器（第 3 单元 乘法数量关系）
+_gen_up_unit04.py          题库生成器（第 4 单元 混合运算与数量关系（二））
+_gen_up_unit05.py          题库生成器（第 5 单元 多位数的认识）
+_gen_up_unit06.py          题库生成器（第 6 单元 大数的运算）
 _map_stats.py              知识点地图统计脚本（各单元关卡数与页码分布）
 _validate.py               题库校验脚本（结构/答案/字段/hint 泄题/算术复核/跨文件查重）
+_verify_all.py             全库总检（各单元独立复算 + 反向验算 + 难度配比 + id 连续 + 跨文件查重）
+_check_sol.py              解析一致性复核（等式成立/单位换算/提问单位与答案一致）
+_check_round.py            万、亿级四舍五入与改写专项复核
+_smoke_common.py           共享框架冒烟测试（汉字读法/四舍五入/身份证编码）
+_shapes.py                 题干形状统计（把数字换成 #，便于写独立复算规则）
+_peek.py                   按题干形状抽样审读（同一形状只看一道代表题）
+_test_api.py               接口自测脚本（登录/题库/状态/页图/落盘）
 _test_multi.py             多用户接口自测脚本（登录/隔离/越权/清理/家长管理）
 知识点地图.md              194 个知识点清单（A1-1…A6-12 / B1-1…B8-7）
 ```
@@ -100,25 +112,49 @@ docker pull ghcr.io/lu8010252/mash:latest
 ## 重新生成题库
 
 ```bash
-.venv/Scripts/python _gen_up_unit01.py   # 生成 questions/questions_unit01.json
-.venv/Scripts/python _gen_up_unit02.py   # 生成 questions/questions_unit02.json
+.venv/Scripts/python _gen_up_unit01.py   # questions/questions_unit01.json
+.venv/Scripts/python _gen_up_unit02.py   # questions/questions_unit02.json
+.venv/Scripts/python _gen_up_unit03.py   # questions/questions_unit03.json
+.venv/Scripts/python _gen_up_unit04.py   # questions/questions_unit04.json
+.venv/Scripts/python _gen_up_unit05.py   # questions/questions_unit05.json
+.venv/Scripts/python _gen_up_unit06.py   # questions/questions_unit06.json
 
 # 校验：结构 / 答案 / 字段 / hint 泄题 / 算术复核 / 与其它题库查重
 .venv/Scripts/python _validate.py
 .venv/Scripts/python _validate.py questions/questions_unit02.json u2 23 A2
+
+# 全库总检 + 专项复核
+.venv/Scripts/python _verify_all.py      # 各单元独立复算 + 反向验算 + 难度配比 + 跨文件查重
+.venv/Scripts/python _check_sol.py       # 解析里的等式/单位换算/答案数值是否自洽
+.venv/Scripts/python _check_round.py     # 万、亿级四舍五入与改写
+.venv/Scripts/python _smoke_common.py    # 共享框架的读法/舍入/编码冒烟测试
 ```
 
-题库现状：上册第 1、2 两个单元，共 **38 关 / 494 题**，每关 13 题
-（第 1 单元 195 题，第 2 单元 299 题）。
+题库现状：上册第 1~6 个单元，共 **94 关 / 1222 题**，每关 13 题
+（第 1 单元 195 题、第 2 单元 299 题、第 3 单元 143 题、第 4 单元 104 题、
+第 5 单元 325 题、第 6 单元 156 题）。
 
 生成器从 `知识点地图.md` 读取知识点编号，逐关生成 13 题，
 **所有答案由 Python 计算后写入 JSON**，不手写答案。难度按「课本基础 / 课内中等 / 拔高」三层配比
 （每关固定 4 / 4 / 5），每道题带 `lv` 标记供按年级分档。
 
+> 注：第 1 单元是早期版本，关内三档配比并非严格 4/4/5（三年级档每关取题数因此在 6~9 题之间浮动）；
+> 第 2~6 单元统一按 4/4/5 配平。
+
 - 第 1 单元拔高题型：拆分除数、进一法与去尾法、三步应用题、归一问题、试商调商检验过程、
   竖式规律（商不变、末尾添 0、余数变化）、判断改错、估算与精确商比较、方案优劣比较。
 - 第 2 单元拔高题型：组合图形缺口周长、剪角后周长不变、拼摆周长比较、面积单位多步换算、
   铺地砖与洒水车实际问题、已知周长/面积反推边长、面积单位进率换算、周长相等但面积不等。
+- 第 3 单元拔高题型：乘法与除法互为逆运算的推断、乘除法各部分关系的往返、倍数关系的多种问法、
+  单价×数量=总价与速度×时间=路程的应用、归一问题（先求一份数再求几份）、用表格整理条件的两步实际问题。
+- 第 4 单元拔高题型：含中括号的两层嵌套运算、三步四步综合算式、乘法算式与除法算式的相互还原、
+  旅游行程与费用预算的多步计算、按「总时间÷单次时间」推算次数。
+- 第 5 单元拔高题型：亿级数的分级与读写、中间有 0 的读法、万/亿的改写与省略尾数求近似、
+  四舍五入进位判定、数位与计数单位辨析、身份证号等编码方案的设计、大数比较、
+  古今度量衡（尺/寸/斤/两/石/斗）的换算与单位分类。
+- 第 6 单元拔高题型：三位数乘两位数的部分积与错位相加、估算与精确积的比较、
+  乘法规律推算（因数扩大→积扩大多少倍）、计算器综合运算、用千份推算估计大数、
+  「1 亿有多大」的长度/质量/时间/水量换算实验。
 
 校验脚本会独立重算答案（能从题干反推的都重算一遍），并检查提示语是否泄题、
 题干是否重复、选项是否重复、解析里是否包含答案。

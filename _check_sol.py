@@ -1,0 +1,177 @@
+# -*- coding: utf-8 -*-
+"""解析（sol）一致性复核 v2：算术等式、单位换算、提问单位与解析单位、答案数值。
+
+用法：python _check_sol.py [questions/questions_unitXX.json ...]
+"""
+import io
+import json
+import os
+import re
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+PHYS = {
+    "千克": ("质", 1.0), "公斤": ("质", 1.0), "吨": ("质", 1000.0),
+    "克": ("质", 0.001), "毫克": ("质", 0.000001), "市斤": ("质", 0.5),
+    "千米": ("长", 1000.0), "米": ("长", 1.0), "厘米": ("长", 0.01),
+    "毫米": ("长", 0.001), "分米": ("长", 0.1), "市尺": ("长", 1.0 / 3.0),
+    "丈": ("长", 10.0 / 3.0),
+    "升": ("容", 1.0), "毫升": ("容", 0.001), "斗": ("容", 10.0), "石": ("容", 100.0),
+    "万人": ("计数", 10000.0), "万": ("计数", 10000.0),
+    "亿人": ("计数", 100000000.0), "亿": ("计数", 100000000.0),
+}
+UNITS = sorted(PHYS.keys(), key=len, reverse=True)
+UNIT_RE = "|".join(re.escape(u) for u in UNITS)
+
+SPAN = re.compile(r"[0-9\.\s()\uFF08\uFF09\uFF0B+\-\uFF0D\u2212\u00D7\u00F7*]+")
+EXPR_OK = re.compile(r"^[0-9\.\(\)\+\-\u00D7\u00F7*]+$")
+TOK = re.compile(r"(\d+(?:\.\d+)?)\s*(" + UNIT_RE + r")")
+BLANK = re.compile(r"（\s*）\s*(" + UNIT_RE + r")")
+LAST_UNIT = re.compile(r"（\s*(" + UNIT_RE + r")\s*）")
+ANS_EQ = re.compile(r"＝\s*(\d+(?:\.\d+)?)\s*（\s*(" + UNIT_RE + r")\s*）")
+ANS_TOK = re.compile(r"(\d+(?:\.\d+)?)\s*[（(]?\s*(" + UNIT_RE + r")\s*[）)]?")
+READ_CH = re.compile(r"读作（\s*）")
+
+
+def norm_expr(s):
+    s = s.replace("\uFF08", "(").replace("\uFF09", ")").replace("\uFF0B", "+")
+    s = s.replace("\uFF0D", "-").replace("\u2212", "-").replace("\u00D7", "*").replace("\u00F7", "/")
+    return s.replace(" ", "")
+
+
+def evaluate(expr):
+    e = norm_expr(expr)
+    if not e or not EXPR_OK.match(e):
+        return None
+    try:
+        return eval(e, {"__builtins__": {}}, {})
+    except Exception:
+        return None
+
+
+def split_top(s):
+    """按 ＝ / = / ≈ 切分，括号内的不算。"""
+    out, depth, cur, seps = [], 0, "", []
+    for ch in s:
+        if ch in "（(":
+            depth += 1
+        elif ch in "）)":
+            depth -= 1
+        if depth == 0 and ch in "＝=≈":
+            out.append(cur)
+            cur = ""
+            seps.append(ch)
+            continue
+        cur += ch
+    out.append(cur)
+    return out, seps
+
+
+def check_item(it):
+    bad = []
+    q = str(it.get("q", ""))
+    sol = str(it.get("sol", ""))
+    a = it.get("a")
+    judge = ("对吗" in q) or ("判断" in q)
+    # 1) 算术等式
+    for span in SPAN.finditer(sol):
+        s = span.group(0)
+        if "＝" not in s and "=" not in s and "≈" not in s:
+            continue
+        parts, seps = split_top(s)
+        if len(parts) < 2:
+            continue
+        if judge:
+            continue
+        for i in range(len(parts) - 1):
+            lv = evaluate(parts[i])
+            rv = evaluate(parts[i + 1])
+            if lv is None or rv is None:
+                continue
+            sep = seps[i]
+            if sep == "≈":
+                if rv == 0 or abs(lv - rv) / abs(rv) > 0.05:
+                    bad.append("约等式偏差过大：" + parts[i].strip() + " ≈ " + parts[i + 1].strip())
+            else:
+                if abs(lv - rv) <= 1e-9 * max(1.0, abs(rv)):
+                    continue
+                # 整数商（除法取整）与四舍五入估计也算成立
+                if abs(lv - int(lv // 1)) < 1e-9 and abs(int(lv // 1) - rv) < 1e-9:
+                    continue
+                if abs(round(lv) - rv) < 1e-9:
+                    continue
+                bad.append("等式不成立：" + parts[i].strip() + " ＝ " + parts[i + 1].strip())
+    # 2) 单位换算（相邻两个带单位的数，中间无数字才可能是换算式）
+    toks = list(TOK.finditer(sol))
+    for i in range(len(toks) - 1):
+        t1, t2 = toks[i], toks[i + 1]
+        gap = sol[t1.end():t2.start()]
+        if any(ch.isdigit() for ch in gap):
+            continue
+        if not any(ch in gap for ch in "＝=是"):
+            continue
+        u1, u2 = t1.group(2), t2.group(2)
+        f1, k1 = PHYS[u1]
+        f2, k2 = PHYS[u2]
+        if f1 != f2:
+            bad.append("跨量纲换算：" + t1.group(0) + " … " + t2.group(0))
+            continue
+        v1, v2 = float(t1.group(1)), float(t2.group(1))
+        if f1 == "计数":
+            if abs(v1 * k1 - v2 * k2) > k2 * 0.5 + 1e-9:
+                bad.append("万/亿换算不成立：" + t1.group(0) + " … " + t2.group(0))
+        else:
+            if abs(v1 * k1 - v2 * k2) > 1e-9 * max(1.0, abs(v1 * k1)):
+                bad.append("单位换算不成立：" + t1.group(0) + " … " + t2.group(0))
+    # 3) 提问单位 vs 解析里的答案单位；4) 答案数值 vs 解析数值
+    bm = BLANK.search(q)
+    if bm:
+        q_unit = bm.group(1)
+        last = None
+        for m in ANS_TOK.finditer(sol):
+            last = m
+        if last:
+            sol_num, sol_unit = float(last.group(1)), last.group(2)
+            if sol_unit != q_unit and PHYS[sol_unit][0] == PHYS[q_unit][0]:
+                bad.append("提问单位(" + q_unit + ")与解析单位(" + sol_unit + ")不一致")
+            if it.get("type") == "input" and isinstance(a, (int, float)):
+                if abs(sol_num - float(a)) > 1e-9:
+                    bad.append("答案(" + str(a) + ")与解析数值(" + str(sol_num) + ")不一致")
+    # 5) 读数题的选项不得混用阿拉伯数字
+    if READ_CH.search(q) and it.get("type") == "choice":
+        opts = it.get("opts") or []
+        if isinstance(a, int) and 0 <= a < len(opts):
+            right = str(opts[a])
+            if re.search(r"\d", right):
+                bad.append("读法选项混用阿拉伯数字：" + right)
+    return bad
+
+
+def main():
+    files = sys.argv[1:]
+    if not files:
+        base = os.path.dirname(os.path.abspath(__file__))
+        files = [os.path.join(base, "questions", "questions_unit0%d.json" % i) for i in range(1, 7)]
+    total = 0
+    for f in files:
+        if not os.path.isfile(f):
+            continue
+        db = json.load(io.open(f, encoding="utf-8"))
+        n = 0
+        shown = 0
+        for u in db["books"][0]["units"]:
+            for it in u["items"]:
+                for msg in check_item(it):
+                    n += 1
+                    if shown < 30:
+                        shown += 1
+                        print("  [" + it["id"] + "] " + msg + " | " + it["q"][:56])
+        print(os.path.basename(f) + ": " + str(n) + " 处问题")
+        total += n
+    print("合计 " + str(total) + " 处")
+    return total
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main() == 0 else 1)
