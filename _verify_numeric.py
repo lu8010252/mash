@@ -25,6 +25,11 @@ def numbers_in(q):
     return out
 
 
+# 单次求解的步数预算：反向验算是指数搜索，没有预算会在数字多时卡住。
+# 超预算就当作「算不出」，这类题本来就要人工复核。
+BUDGET = 200000
+
+
 def reachable(values, target):
     """能否用给定的数（每个用一次，可选部分）通过 + − × ÷ 算出 target"""
     vals = [v for v in values if v != 0]
@@ -36,6 +41,7 @@ def reachable(values, target):
         for k in (2, 3, 4):
             pools.extend(list(c) for c in itertools.combinations(vals, k))
     for pool in pools:
+        _solve.budget = BUDGET
         if _solve(pool, target):
             return True
     return False
@@ -44,6 +50,9 @@ def reachable(values, target):
 def _solve(vals, target):
     if len(vals) == 1:
         return abs(vals[0] - target) < 1e-6
+    _solve.budget -= 1
+    if _solve.budget <= 0:
+        return False
     seen = set()
     for i in range(len(vals)):
         for j in range(len(vals)):

@@ -427,7 +427,24 @@ function bookChapterInfo(book) {
   pset.sort((x, y) => x - y);
   const pages = pset.length ? ("P" + pset[0] + "\u2013P" + pset[pset.length - 1]) : (CH_PAGE[book] || "");
   const chapters = chs.map(c => "\u300a" + c + "\u300b").join("");
-  return { chapters: chapters, pages: pages, count: chs.length };
+  return { chapters: chapters, chs: chs, pages: pages, count: chs.length };
+}
+// 首页 hero 里章节太多时截断，避免手机上一屏全是目录
+function chapterShort(bci, max) {
+  const chs = bci.chs || [];
+  if (!chs.length) return "";
+  const n = max || 4;
+  if (chs.length <= n) return chs.map(c => "《" + c + "》").join("");
+  return chs.slice(0, n).map(c => "《" + c + "》").join("") + " 等" + chs.length + " 章";
+}
+function allUnits() {
+  let out = [];
+  for (const b of DB.books || []) for (const u of b.units || []) out.push(u);
+  return out;
+}
+function bookUnits(id) {
+  const b = (DB.books || []).find(x => x.id === id);
+  return (b && b.units) || [];
 }
 function chapterPages(u) { return parsePages(u && u.chapter_pages); }
 function unitById(id) {
@@ -731,8 +748,7 @@ function userChipHtml() {
 
 /* ---------------- 首页 ---------------- */
 function viewHome() {
-  const up = (DB.books || []).find(b => b.id === "up");
-  const units = (up && up.units) || [];
+  const units = allUnits();
   const total = units.reduce((s, u) => s + (u.items || []).length, 0);
   const done = units.filter(u => S.units[u.id] && (S.units[u.id].firstOk || 0) > 0).length;
   const stars = units.reduce((s, u) => s + starsOf(u.id), 0);
@@ -740,6 +756,11 @@ function viewHome() {
   const pct = units.length ? done / units.length : 0;
   const perUnit = (DB.meta && DB.meta.per_unit) || 13;
   const bci = bookChapterInfo("up");
+  const dci = bookChapterInfo("dn");
+  const upU = bookUnits("up"), dnU = bookUnits("dn");
+  const dnOpen = dnU.length > 0;
+  const heroSub = (bci.chapters ? "上册" + esc(chapterShort(bci, 3)) : "") +
+                  (dci.chapters ? "<br>下册" + esc(chapterShort(dci, 3)) : "");
   return '' +
   userChipHtml() +
   '<div class="hero">' +
@@ -747,7 +768,7 @@ function viewHome() {
       '<div class="hero-main">' +
         '<div class="hero-kicker">苏教版 · 义务教育教科书</div>' +
         '<div class="hero-t">四年级数学</div>' +
-        '<div class="hero-s">上册' + esc(bci.chapters) + '</div>' +
+        '<div class="hero-s">' + heroSub + '</div>' +
       '</div>' +
       '<div class="hero-av">' + esc((ME && ME.avatar) || "👤") + '</div>' +
       ringSvg(pct, 84, 9) +
@@ -761,14 +782,17 @@ function viewHome() {
   '</div>' +
   '<div class="sec-h"><span class="sec-n">1</span>选择教材</div>' +
   '<div class="grid2">' +
-    bookCard("up", "四年级上册", bci.count + " 个单元 · " + units.length + " 关 · 每关 " + perUnit + " 题", "开始学习", false) +
-    bookCard("dn", "四年级下册", "本轮尚未开放，先把上册练扎实", "稍后开放", true) +
+    bookCard("up", "四年级上册", bci.count + " 个单元 · " + upU.length + " 关 · 每关 " + perUnit + " 题", "开始学习", false) +
+    (dnOpen
+      ? bookCard("dn", "四年级下册", dci.count + " 个单元 · " + dnU.length + " 关 · 每关 " + perUnit + " 题", "开始学习", false)
+      : bookCard("dn", "四年级下册", "本轮尚未开放，先把上册练扎实", "稍后开放", true)) +
   '</div>' +
   '<div class="sec-h"><span class="sec-n">2</span>我的学习</div>' +
   '<div class="grid2">' +
     '<button class="mini" data-act="wrong">📕 错题本<small>' + wrongN + ' 题待订正</small></button>' +
     '<button class="mini" data-act="random">🎲 随机练习<small>打乱 10 题</small></button>' +
-    '<button class="mini" data-act="openbook" data-book="up">📖 打开课本<small>' + esc(bci.pages) + '</small></button>' +
+    '<button class="mini" data-act="openbook" data-book="up">📖 打开课本<small>上册 ' + esc(bci.pages) + '</small></button>' +
+    (dnOpen ? '<button class="mini" data-act="openbook" data-book="dn">📖 打开课本<small>下册 ' + esc(dci.pages) + '</small></button>' : '') +
     '<button class="mini" data-act="report">📊 学习报告<small>近 7 天与各关掌握度</small></button>' +
   '</div>' +
   (ME && ME.role === "parent"
@@ -1013,8 +1037,7 @@ function viewReport() {
   const days = lastDays(7);
   const max = Math.max(1, ...days.map(d => d.count));
   const total7 = days.reduce((s, d) => s + d.count, 0);
-  const up = (DB.books || []).find(b => b.id === "up");
-  const units = (up && up.units) || [];
+  const units = allUnits();
   let h = '<div class="topbar">' +
     '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
     '<div class="topbar-t">学习报告</div><div class="topbar-r"></div></div>';
@@ -1035,7 +1058,7 @@ function viewReport() {
     const pct = tot ? Math.round(fo / tot * 100) : 0;
     h += '<div class="rep-line">' +
       '<span class="u-no" style="width:28px;height:28px;border-radius:9px;font-size:.8em">' + (i + 1) + '</span>' +
-      '<span class="rep-n">' + esc(u.name) + '<span class="u-meta">' + fo + '/' + tot + ' 题一次答对</span></span>' +
+      '<span class="rep-n">' + esc(BOOK_NAME[bookIdOfUnit(u.id)] || "") + ' · ' + esc(u.name) + '<span class="u-meta">' + fo + '/' + tot + ' 题一次答对</span></span>' +
       '<span class="rep-v">' + starHtml(starsOf(u.id)) + ' ' + pct + '%</span></div>';
   });
   h += '</div>';
@@ -1044,8 +1067,7 @@ function viewReport() {
 
 /* ---------------- 我的设置 ---------------- */
 function viewMe() {
-  const up = (DB.books || []).find(b => b.id === "up");
-  const units = (up && up.units) || [];
+  const units = allUnits();
   const done = units.filter(u => S.units[u.id] && (S.units[u.id].firstOk || 0) > 0).length;
   const stars = units.reduce((s, u) => s + starsOf(u.id), 0);
   const wrongN = wrongList(false).length;

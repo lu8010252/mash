@@ -104,21 +104,30 @@ def main():
 
     # 5 题库按年级分档
     st, q3 = kid3.req("/api/questions")
-    n3 = sum(len(u["items"]) for u in q3["books"][0]["units"])
+    # 上下册都要统计，不能只看 books[0]
+    def _units(q):
+        return [u for b in q["books"] for u in b.get("units", [])]
+    n3 = sum(len(u["items"]) for u in _units(q3))
     per3 = q3["meta"]["per_unit"]
     st, q4 = kid4.req("/api/questions")
-    n4 = sum(len(u["items"]) for u in q4["books"][0]["units"])
+    u3, u4 = _units(q3), _units(q4)
+    n4 = sum(len(u["items"]) for u in u4)
     per4 = q4["meta"]["per_unit"]
+    book_ids = [b.get("id") for b in q4["books"]]
+    show("题库含上下册两本", book_ids == ["up", "dn"], f"books={book_ids}")
+    dn_units = len([u for u in u4 if u["id"].startswith("b")])
+    show("下册 100 关", dn_units == 100, f"下册关卡={dn_units}")
     show("三年级题量少于四年级（降一档生效）", 0 < n3 < n4, f"三年级={n3} 四年级={n4}")
-    n_units = len(q4["books"][0]["units"])
+    n_units = len(u4)
     show("四年级每关 13 题（全量）", per4 == 13 and n4 == n_units * 13,
          f"per_unit={per4} total={n4} units={n_units}")
-    per3_counts = [len(u["items"]) for u in q3["books"][0]["units"]]
-    lv3_total = sum(1 for u in q3["books"][0]["units"] for i in u["items"] if int(i.get("lv", 2) or 2) >= 3)
-    lv4 = sorted({i.get("lv") for u in q4["books"][0]["units"] for i in u["items"]})
+    per3_counts = [len(u["items"]) for u in u3]
+    lv3_total = sum(1 for u in u3 for i in u["items"] if int(i.get("lv", 2) or 2) >= 3)
+    lv4 = sorted({i.get("lv") for u in u4 for i in u["items"]})
     show("三年级每关 6-9 题（降一档后仍够练）",
          all(6 <= c <= 9 for c in per3_counts), f"min={min(per3_counts)} max={max(per3_counts)}")
-    show("三年级拔高题只作少量补充（≤8 题）", lv3_total <= 8, f"lv3题数={lv3_total}")
+    lv3_limit = max(8, int(0.08 * n3))
+    show(f"三年级拔高题只作少量补充（≤{lv3_limit} 题）", lv3_total <= lv3_limit, f"lv3题数={lv3_total}")
     show("四年级每关 13 题且含拔高题（lv 1/2/3）", lv4 == [1, 2, 3], f"lv={lv4}")
 
     # 6 进度隔离

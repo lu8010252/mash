@@ -308,20 +308,30 @@ def load_questions(grade="4"):
                     })
                     total += len(items)
             kp_names.update(data.get("kp_names", {}) or {})
-    chapters = []
+    # 书的顺序固定：上册在前、下册在后（与 questions/ 文件名排序无关）
+    BOOK_ORDER = {"up": 0, "dn": 1}
+    books.sort(key=lambda b: (BOOK_ORDER.get(b.get("id"), 9), str(b.get("id"))))
+    parts = []
     for b in books:
+        chs = []
         for u in b.get("units", []):
             c = (u.get("chapter") or "").strip()
-            if c and c not in chapters:
-                chapters.append(c)
-    title = "苏教版四年级数学 · 上册"
-    if chapters:
-        title += "（" + "、".join(chapters) + "）"
+            if c and c not in chs:
+                chs.append(c)
+        if chs:
+            parts.append(((b.get("name") or "").strip(), chs))
+    title = "苏教版四年级数学"
+    if parts:
+        title += " · " + "；".join(lbl + "（" + "、".join(chs) + "）" for lbl, chs in parts)
+    book_ids = [str(b.get("id") or "") for b in books]
+    names = {"up": "四年级上册", "dn": "四年级下册"}
+    book_label = "、".join(names.get(b, b) for b in book_ids) or "四年级上册"
+    ver = "+".join(book_ids) if book_ids else "up"
     return {
         "meta": {
             "title": title,
-            "textbook": "苏教版 义务教育教科书 数学 四年级上册（2022 年版课程标准修订）",
-            "version": "up-v4-multiuser",
+            "textbook": "苏教版 义务教育教科书 数学 %s（2022 年版课程标准修订）" % book_label,
+            "version": ver + "-v5-multiuser",
             "total_items": total,
             "grade": grade_of(grade),
             "grade_name": GRADE_NAMES[grade_of(grade)],

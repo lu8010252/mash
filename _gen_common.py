@@ -100,13 +100,17 @@ def item_key(it):
 
 
 def build(kp_prefix, n_units, chapter, chapter_pages, out_file, gens, seed, title,
-          fillers=None, verifier=None):
+          fillers=None, verifier=None, book_id="up", book_name="四年级上册",
+          id_prefix=None):
     """按关卡生成题库并写盘。
 
     fillers：{lv: [可调用对象]}，用来把每关补齐到 4/4/5；每个都应返回一道题。
     verifier：可选的独立复算函数 verify_item(it) -> True/False/None，
               由各单元文件自己实现（只从题干重新解析，不复用出题时的变量）。
+    book_id / book_name：写进 books[0]，上册 "up"、下册 "dn"。
+    id_prefix：关卡 id 前缀，默认 "u" + 知识点前缀末位（小写）；下册用 "b1"…"b8"。
     """
+    uid = id_prefix or ("u" + kp_prefix[-1].lower())
     rng.seed(seed)
     kps = parse_map(kp_prefix, n_units)
     units = []
@@ -159,10 +163,10 @@ def build(kp_prefix, n_units, chapter, chapter_pages, out_file, gens, seed, titl
         items = items[:PER_UNIT]
         assign_levels(items)
         for n, it in enumerate(items, 1):
-            it["id"] = f"u{kp_prefix[-1].lower()}-{i}-{n:02d}"
+            it["id"] = f"{uid}-{i}-{n:02d}"
             it["kp"] = kp
         units.append({
-            "id": f"u{kp_prefix[-1].lower()}-{i}",
+            "id": f"{uid}-{i}",
             "name": info["name"],
             "chapter": chapter,
             "chapter_pages": chapter_pages,
@@ -176,11 +180,12 @@ def build(kp_prefix, n_units, chapter, chapter_pages, out_file, gens, seed, titl
     payload = {
         "meta": {
             "title": title,
-            "textbook": "苏教版 义务教育教科书 数学 四年级上册（2022 年版课程标准修订）",
+            "textbook": "苏教版 义务教育教科书 数学 四年级%s（2022 年版课程标准修订）"
+                    % ("上册" if book_id == "up" else "下册"),
             "version": f"{kp_prefix.lower()}-v1",
             "total_items": total,
         },
-        "books": [{"id": "up", "name": "四年级上册", "units": units}],
+        "books": [{"id": book_id, "name": book_name, "units": units}],
         "kp_names": {kp: kps[kp]["name"] for kp in sorted(kps)},
     }
 
@@ -314,7 +319,8 @@ def g_mixed_order():
     a = rng.randint(2, 9)
     b = rng.randint(2, 9)
     c = rng.randint(2, 9)
-    d = rng.randint(2, 9)
+    # d 必须小于前半部分，保证结果是正数（小学题不出负数）
+    d = rng.randint(1, a * b + c - 1)
     ans = a * b + c - d
     return mk("input",
               f"{a} × {b} ＋ {c} － {d} ＝（ ）", ans,
@@ -341,7 +347,8 @@ def g_bracket_mid():
     a = rng.randint(2, 9)
     b = rng.randint(2, 9)
     c = rng.randint(2, 9)
-    d = rng.randint(2, 9)
+    # d 必须小于括号乘积，保证结果是正数（小学题不出负数）
+    d = rng.randint(1, a * (b + c) - 1)
     ans = a * (b + c) - d
     return mk("input",
               f"{a} × （ {b} ＋ {c} ）－ {d} ＝（ ）", ans,

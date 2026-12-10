@@ -54,24 +54,27 @@ show("GET / 返回 200 且是 HTML", st == 200 and "html" in ct.lower(), f"statu
 # 2 题库
 st, ct, body = req("/api/questions")
 db = json.loads(body.decode("utf-8"))
-units = db["books"][0]["units"]
+books = db.get("books") or []
+units = [u for b in books for u in (b.get("units") or [])]
 items = sum(len(u["items"]) for u in units)
 show("GET /api/questions 返回 200", st == 200, f"status={st}")
-# 期望值从题库目录动态推导，避免每加一个单元就要改断言
+# 期望值从题库目录动态推导（支持上下册多本），避免每加一个单元就要改断言
 QDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "questions")
-expect_ids, exp_items, first_page, last_page = [], 0, "", ""
-for _i in range(1, 100):
-    _f = os.path.join(QDIR, f"questions_unit{_i:02d}.json")
-    if not os.path.isfile(_f):
-        break
-    with open(_f, encoding="utf-8") as _fh:
+_book_units = {}
+for _fn in sorted(os.listdir(QDIR)):
+    if not _fn.endswith(".json"):
+        continue
+    with open(os.path.join(QDIR, _fn), encoding="utf-8") as _fh:
         _d = json.load(_fh)
-    _us = _d["books"][0]["units"]
-    expect_ids += [u["id"] for u in _us]
-    exp_items += sum(len(u["items"]) for u in _us)
-    if not first_page:
-        first_page = _us[0]["pages"]
-    last_page = _us[-1]["pages"]
+    for _b in _d.get("books", []):
+        _book_units.setdefault(_b.get("id"), []).extend(_b.get("units") or [])
+_order = [x for x in ("up", "dn") if x in _book_units] + [x for x in _book_units if x not in ("up", "dn")]
+expect_ids, exp_items = [], 0
+for _bid in _order:
+    expect_ids += [u["id"] for u in _book_units[_bid]]
+    exp_items += sum(len(u["items"]) for u in _book_units[_bid])
+first_page = _book_units[_order[0]][0]["pages"] if _order else ""
+last_page = _book_units[_order[-1]][-1]["pages"] if _order else ""
 
 show(f"题库含 {len(expect_ids)} 关且总题数 {exp_items}",
      len(units) == len(expect_ids) and items == exp_items,
@@ -79,7 +82,7 @@ show(f"题库含 {len(expect_ids)} 关且总题数 {exp_items}",
 show("每关 13 题", all(len(u["items"]) == 13 for u in units))
 show("关卡 id 顺序与题库文件一致",
      [u["id"] for u in units] == expect_ids,
-     f"{expect_ids[0]}…{expect_ids[-1]}")
+     f"{expect_ids[0]}…{expect_ids[-1]}（{len(_order)} 册）")
 show("首末关卡页码指向课本",
      units[0]["pages"] == first_page and units[-1]["pages"] == last_page,
      f"{units[0]['pages']} {units[-1]['pages']}")

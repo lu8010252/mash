@@ -109,7 +109,17 @@ def check_item(it):
         gap = sol[t1.end():t2.start()]
         if any(ch.isdigit() for ch in gap):
             continue
-        if not any(ch in gap for ch in "＝=是"):
+        # 只有明确的换算写法才算：「X 米 ＝ Y 厘米」「X 米是 Y 厘米」「20000 米合 20 千米」
+        # 「所以可以是 7 厘米」「正确选项是…" 这类句子里的数字不是换算式，跳过
+        bare = gap.strip().strip("，,、（）() ")
+        if "＝" in gap or "=" in gap:
+            pass
+        elif bare in ("是", "合", "为", "等于", "即"):
+            pass
+        else:
+            continue
+        # 「较大的是 X 万」这类比较句不是换算式，跳过
+        if any(w in gap for w in ("较大", "较小", "最大", "最小", "多", "少")):
             continue
         u1, u2 = t1.group(2), t2.group(2)
         f1, k1 = PHYS[u1]
