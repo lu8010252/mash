@@ -74,8 +74,11 @@ button{cursor:pointer;touch-action:manipulation}
 .hero-kicker{font-size:.76em;opacity:.85;letter-spacing:1px}
 .hero-t{font-size:1.5em;font-weight:800;letter-spacing:.5px;margin-top:2px}
 .hero-s{opacity:.92;margin-top:4px;font-size:.92em}
-.hero-av{flex:none;width:52px;height:52px;border-radius:18px;background:rgba(255,255,255,.22);
-  display:flex;align-items:center;justify-content:center;font-size:1.6em}
+.hero-av{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px}
+.hero-av b{width:52px;height:52px;border-radius:18px;background:rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;font-size:1.6em;font-weight:400}
+.hero-av small{font-size:.76em;opacity:.95;max-width:76px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .ring{flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.12))}
 .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
 @media (max-width:430px){.hero-stats{grid-template-columns:repeat(2,1fr)}}
@@ -864,14 +867,6 @@ function bookCard(id, name, desc, cta, off) {
     '<span class="chip" style="margin-left:auto">' + esc(cta) + '</span>' +
   '</button>';
 }
-function userChipHtml() {
-  /* 只做身份展示，不做入口 —— 设置统一放在页面底部那一处 */
-  return '<div class="mini" style="margin-bottom:12px">' +
-    '<span>' + esc((ME && ME.avatar) || "👤") + ' ' + esc((ME && ME.name) || "我") +
-    '<small style="display:block;font-weight:500;font-size:.78em">' +
-      esc((ME && ME.grade_name) || "") + '</small></span></div>';
-}
-
 /* ---------------- 首页 ---------------- */
 function viewHome() {
   const units = allUnits();
@@ -888,7 +883,6 @@ function viewHome() {
   const heroSub = (bci.chapters ? "上册" + esc(chapterShort(bci, 3)) : "") +
                   (dci.chapters ? "<br>下册" + esc(chapterShort(dci, 3)) : "");
   return '' +
-  userChipHtml() +
   '<div class="hero">' +
     '<div class="hero-row">' +
       '<div class="hero-main">' +
@@ -896,7 +890,8 @@ function viewHome() {
         '<div class="hero-t">四年级数学</div>' +
         '<div class="hero-s">' + heroSub + '</div>' +
       '</div>' +
-      '<div class="hero-av">' + esc((ME && ME.avatar) || "👤") + '</div>' +
+      '<div class="hero-av"><b>' + esc((ME && ME.avatar) || "👤") + '</b>' +
+        '<small>' + esc((ME && ME.name) || "") + '</small></div>' +
       ringSvg(pct, 84, 9) +
     '</div>' +
     '<div class="hero-stats">' +
@@ -1654,6 +1649,7 @@ const PAD = {
   color: "#1c2b28",
   size: 2.6,
   eraser: false,
+  straight: false,      // 直线模式：开着就一直画正交线，也可以临时按住 Shift
   strokes: [],
   redoStack: [],
   snap: null,          // 最近一次「清空」前的笔迹，按一次撤销可整张恢复
@@ -1716,29 +1712,23 @@ function padPaintBg(ctx, w, h) {
   }
 }
 
-/* CAD 式直线吸附：手抖画出来的一笔，只要歪得不多就自动拉成一条直线。
-   判据是「各点到首尾连线的最大垂距」占线长的比例 —— 曲线和小涂鸦不受影响，
-   只有明显想画直线、只是手抖的那几笔才会被拉直。 */
-function padStraightPts(st) {
+/* 直线模式（CAD 的正交）：按住 Shift 键画，或者打开工具条上的「直线」开关。
+   这时候这一笔会被约束成一条直线：
+   接近水平就横平、接近竖直就竖直，其它角度就取起终点之间那条斜直线。
+   没开这个模式时完全按手画，不会乱动孩子的笔迹。 */
+function padLockPts(st) {
   const pts = st.pts;
-  if (!pts || pts.length < 2 || st.tool === "eraser") return pts;
-  const P = [];
-  for (const p of pts) P.push(padToPx(p));
-  const a = P[0], b = P[P.length - 1];
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const len = Math.sqrt(dx * dx + dy * dy);
-  if (len < 25) return pts;                 // 太短，视为点或小涂鸦
-  let dev = 0;
-  for (const p of P) {
-    let t = (p.x - a.x) * dx + (p.y - a.y) * dy;
-    t = len ? t / (len * len) : 0;
-    if (t < 0) t = 0; else if (t > 1) t = 1;
-    const ex = p.x - (a.x + dx * t), ey = p.y - (a.y + dy * t);
-    const d = Math.sqrt(ex * ex + ey * ey);
-    if (d > dev) dev = d;
-  }
-  if (dev > Math.max(3, len * 0.03)) return pts;
-  return [pts[0], pts[pts.length - 1]];
+  if (!st.lock || !pts || pts.length < 2 || st.tool === "eraser") return pts;
+  const a = pts[0], b = pts[pts.length - 1];
+  const A = padToPx(a), B = padToPx(b);
+  const dx = B.x - A.x, dy = B.y - A.y;
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+  const K = 2.75;                       // 约 20 度以内算水平或竖直
+  let end;
+  if (adx >= ady * K) end = { x: b.x, y: a.y };        // 横平
+  else if (ady >= adx * K) end = { x: a.x, y: b.y };   // 竖直
+  else end = b;                                        // 斜的：两点之间拉直
+  return [a, end];
 }
 
 /* 两层合成：纸面（背景）+ 墨迹层（笔迹）。
@@ -1778,7 +1768,7 @@ function padRender() {
        全屏放大后笔迹同步变粗，不会细得看不见。 */
     const wScale = PAD.lh ? PAD.lh / 190 : 1;
     ictx.lineWidth = (st.tool === "eraser" ? st.size * 3.2 : st.size) * wScale;
-    const pts = padStraightPts(st).map(padToPx);
+    const pts = padLockPts(st).map(padToPx);
     ictx.beginPath();
     if (pts.length === 1) {
       ictx.arc(pts[0].x, pts[0].y, ictx.lineWidth / 2, 0, Math.PI * 2);
@@ -1842,6 +1832,7 @@ function padBind() {
       tool: PAD.eraser ? "eraser" : "pen",
       color: PAD.color,
       size: PAD.size || 2.6,
+      lock: !!(PAD.straight || ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey),
       pts: [padPoint(ev)]
     };
     PAD.strokes.push(PAD.cur);
@@ -1855,6 +1846,8 @@ function padBind() {
     if (!PAD.drawing || !PAD.cur) return;
     ev.preventDefault();
     const p = padPoint(ev);
+    /* 画到一半才按下 Shift 也算，立刻变成直线模式 */
+    if (ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey) PAD.cur.lock = true;
     const last = PAD.cur.pts[PAD.cur.pts.length - 1];
     /* 合并过密点，线条顺滑且不撑爆内存。
        注意 padPoint 返回的是归一化坐标(0~1)：阈值必须换算成像素再比。
@@ -1892,6 +1885,7 @@ function padToolbarHtml(withClear, withFull) {
     /* 「全屏」排在纸格列后面，跟它们同一行，不用往下翻才够得到 */
     (withFull ? '<button class="pad-btn wide" data-act="pad-full">⛶ 全屏</button>' : "") +
     '<span class="pad-colors">' + dots + '</span>' +
+    '<button class="pad-btn' + (PAD.straight ? " on" : "") + '" data-act="pad-straight" aria-label="直线模式">直线</button>' +
     '<button class="pad-btn' + (PAD.eraser ? " on" : "") + '" data-act="pad-eraser">擦</button>' +
     '<button class="pad-btn' + (!PAD.eraser && PAD.size < 2 ? " on" : "") + '" data-act="pad-size" data-size="1.4">细</button>' +
     '<button class="pad-btn' + (!PAD.eraser && PAD.size >= 2 && PAD.size < 4 ? " on" : "") + '" data-act="pad-size" data-size="2.6">中</button>' +
@@ -2303,6 +2297,13 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "pad-open") { padOpen(!PAD.open); return; }
+  if (act === "pad-straight") {
+    PAD.straight = !PAD.straight;
+    padSyncToolbar();
+    padRender();
+    toast(PAD.straight ? "直线模式：开着，一直画直线" : "直线模式：关掉了");
+    return;
+  }
   if (act === "pad-toggle") { padOpen(!PAD.open); return; }
   if (act === "pad-full") { padGoFull(true); return; }
   if (act === "pad-exit-full") { padGoFull(false); return; }
