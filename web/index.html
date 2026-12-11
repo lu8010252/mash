@@ -151,6 +151,19 @@ button{cursor:pointer;touch-action:manipulation}
 .q-input{width:100%;max-width:320px;min-height:52px;padding:12px 16px;border:2px solid var(--line);
   border-radius:16px;background:#fbfdfd;font-size:1.15em;font-weight:700;text-align:center;color:var(--ink)}
 .q-input:focus{outline:none;border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(31,178,154,.12)}
+/* 整块答题区都能点，点哪儿都把键盘叫起来（平板上输入框太小白白点不准） */
+.q-ans-zone{display:flex;align-items:center;justify-content:center;min-height:108px;padding:12px;
+  border:2px dashed var(--line);border-radius:18px;background:#fbfdfd;cursor:text;
+  touch-action:manipulation;transition:border-color .15s,background .15s,box-shadow .15s}
+.q-ans-zone:focus-within{border-style:solid;border-color:var(--brand);background:#fff;
+  box-shadow:0 0 0 4px rgba(31,178,154,.12)}
+.q-ans-zone .q-input{max-width:min(100%,420px);min-height:56px;padding:10px 14px;border:0;
+  background:transparent;font-size:1.3em;touch-action:manipulation}
+.q-ans-zone .q-input:focus{background:transparent;box-shadow:none}
+@media (min-width:768px){
+  .q-ans-zone{min-height:136px;padding:16px}
+  .q-ans-zone .q-input{font-size:1.5em;min-height:66px}
+}
 .opts{display:flex;flex-direction:column;gap:10px}
 .opt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:56px;padding:13px 16px;
   border:1.5px solid var(--line);border-radius:16px;background:#fbfdfd;font-weight:600;box-shadow:var(--sh-s)}
@@ -171,6 +184,9 @@ button{cursor:pointer;touch-action:manipulation}
   border-radius:14px;padding:12px 14px;font-size:.94em;white-space:pre-wrap;line-height:1.75}
 .sol b{color:var(--ok)}
 .q-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* 「退出练习」不跟「提交」挤在一起：推到最右、弱化，再加二次确认 */
+.q-actions .q-quit{margin-left:auto;min-width:106px;color:var(--muted);font-weight:600}
+.q-actions .q-quit:active{background:var(--bad-l);color:var(--bad)}
 .q-sub{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
 .pane-book{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);
   padding:12px;max-height:calc(100dvh - 32px);overflow:auto}
@@ -183,6 +199,7 @@ button{cursor:pointer;touch-action:manipulation}
     background:rgba(255,255,255,.94);backdrop-filter:blur(8px);padding:10px;border-radius:16px;
     box-shadow:0 -2px 14px rgba(24,80,70,.10);margin-left:-4px;margin-right:-4px}
   .q-actions .btn{flex:1 1 44%}
+  .q-actions .q-quit{flex:0 0 auto;min-width:92px}
   .card{padding:15px;border-radius:18px}
   .q-text{font-size:1.14em;line-height:1.75}
 }
@@ -310,9 +327,12 @@ body.no-scroll{overflow:hidden}
   border:1px dashed #e2b3af}
 .pad-fab-t{top:calc(8px + env(safe-area-inset-top));right:60px;font-size:1.15em}
 .pad-fab.on{background:var(--brand-l);border-color:var(--brand)}
-.pad-full-q{position:absolute;z-index:3;left:8px;right:8px;top:calc(60px + env(safe-area-inset-top));
-  padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.12);
-  font-weight:600;font-size:.9em;line-height:1.55;max-height:32%;overflow:auto;color:var(--ink)}
+/* 题目直接摆在屏幕正中，点左上角「题」才收起；pointer-events:none 所以不挡落笔 */
+.pad-full-q{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(720px,calc(100% - 24px));max-height:46%;overflow:auto;pointer-events:none;
+  padding:14px 18px;border-radius:16px;background:rgba(255,255,255,.86);
+  box-shadow:0 4px 18px rgba(0,0,0,.14);font-weight:600;font-size:1em;line-height:1.7;
+  color:var(--ink);text-align:center}
 .pad-full .pad-tools-float{position:absolute;z-index:3;left:8px;right:8px;
   bottom:calc(8px + env(safe-area-inset-bottom));margin:0;padding:7px 8px;border-radius:16px;
   background:rgba(255,255,255,.93);box-shadow:0 2px 14px rgba(0,0,0,.16);justify-content:center;
@@ -360,11 +380,11 @@ body.no-scroll{overflow:hidden}
 
 
 <div class="pad-full" id="padFull" hidden>
-  <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="显示题目">题</button>
+  <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="收起题目">题</button>
   <button class="pad-fab pad-fab-clear" data-act="pad-clear-full" aria-label="清空草稿纸">清空</button>
   <button class="pad-fab pad-fab-t" data-act="pad-toggle-tools" aria-label="显示画笔工具">🖊</button>
   <button class="pad-fab pad-fab-exit" data-act="pad-exit-full" aria-label="收起全屏草稿板">✕</button>
-  <div class="pad-full-q" id="padFullQ" hidden></div>
+  <div class="pad-full-q" id="padFullQ"></div>
   <div class="pad-stage">
     <canvas id="padFullCanvas" class="pad-canvas"></canvas>
   </div>
@@ -734,7 +754,7 @@ function render() {
   else if (c.page === "me") html = viewMe();
   else if (c.page === "parent") html = viewParent();
   app.innerHTML = html;
-  if (c.page === "quiz") { bindQuiz(); padRestore(); }
+  if (c.page === "quiz") { bindQuiz(); padRestore(); padSyncQ(); }
   window.scrollTo(0, 0);
 }
 
@@ -927,8 +947,10 @@ function viewQuiz() {
         '<span class="k">' + "ABCDEFG"[i] + '</span><span>' + esc(o) + '</span></button>';
     }).join("") + "</div>";
   } else {
-    ans = '<input class="q-input" id="qInput" type="text" inputmode="numeric" autocomplete="off" ' +
-      'placeholder="在这里填答案" value="' + esc(st.val) + '"' + (st.done ? " disabled" : "") + '>';
+    ans = '<div class="q-ans-zone" id="qAnsZone">' +
+      '<input class="q-input" id="qInput" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" ' +
+      'placeholder="点这里填答案" value="' + esc(st.val) + '"' + (st.done ? " disabled" : "") + '>' +
+      '</div>';
   }
 
   let fb = "";
@@ -948,7 +970,7 @@ function viewQuiz() {
   if (st.done) {
     actions = '<button class="btn btn-primary" data-act="next">' +
       (quiz.idx === quiz.items.length - 1 ? "看结果" : "下一题") + '</button>' +
-      '<button class="btn" data-act="back">退出练习</button>';
+      '<button class="btn btn-ghost q-quit" data-act="quit">退出练习</button>';
   } else if (st.wrong >= 2) {
     actions = (st.hint < 1 ? '<button class="btn" data-act="hint">看提示</button>' : "") +
       (st.hint < 2 ? '<button class="btn" data-act="hint2">再提示</button>' : "") +
@@ -956,7 +978,7 @@ function viewQuiz() {
       '<button class="btn btn-primary" data-act="submit">提交</button>';
   } else {
     actions = '<button class="btn btn-primary" data-act="submit">提交</button>' +
-      '<button class="btn" data-act="back">退出练习</button>';
+      '<button class="btn btn-ghost q-quit" data-act="quit">退出练习</button>';
   }
 
   return '' +
@@ -1302,6 +1324,15 @@ function bindQuiz() {
     inp.addEventListener("input", e => { quiz.items[quiz.idx].st.val = e.target.value; });
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAnswer(); } });
   }
+  /* 平板上输入框本身不好点，整块答题区点了都把键盘叫起来 */
+  const zone = $("#qAnsZone");
+  if (zone && inp && !inp.disabled) {
+    zone.addEventListener("click", e => {
+      if (e.target === inp) return;
+      inp.focus();
+      if (inp.select && !window.getSelection().toString()) { try { inp.select(); } catch (err) {} }
+    });
+  }
 }
 function isCorrect(it, st) {
   if (it.type === "choice") return st.choice === it.a;
@@ -1335,7 +1366,7 @@ function submitAnswer() {
 }
 function nextQuestion() {
   if (!quiz) return;
-  if (quiz.idx < quiz.items.length - 1) { quiz.idx++; render(); return; }
+  if (quiz.idx < quiz.items.length - 1) { quiz.idx++; render(); padSyncQ(); return; }
   finishQuiz();
 }
 function finishQuiz() {
@@ -1810,6 +1841,20 @@ function padFloatTools(show) {
   }
 }
 
+/* 刷新全屏题目卡：文字跟着当前题走，左上角「题」按钮高亮表示正显示着 */
+function padSyncQ() {
+  const qEl = $("#padFullQ");
+  if (!qEl) return;
+  const q = quiz && quiz.items && quiz.items[quiz.idx];
+  if (quiz && q) qEl.textContent = (quiz.idx + 1) + ". " + q.q;
+  const qb = document.querySelector("#padFull .pad-fab-q");
+  if (qb) {
+    const shown = !qEl.hidden;
+    qb.setAttribute("aria-label", shown ? "收起题目" : "显示题目");
+    qb.classList.toggle("on", shown);
+  }
+}
+
 function padGoFull(on) {
   if (PAD.full === on) return;
   PAD.full = on;
@@ -1818,9 +1863,10 @@ function padGoFull(on) {
   document.body.classList.toggle("no-scroll", on);
   if (on) {
     padLoad();
-    const q = quiz && quiz.items && quiz.items[quiz.idx];
     const qEl = $("#padFullQ");
-    if (qEl) { qEl.textContent = q ? (quiz.idx + 1) + ". " + q.q : ""; qEl.hidden = true; }
+    /* 题目默认直接显示在屏幕正中；点左上角「题」才收起 */
+    if (qEl) qEl.hidden = false;
+    padSyncQ();
     padSyncToolbar();
     padAttach("padFullCanvas");
     const fEl = $("#padFull");
@@ -2008,6 +2054,14 @@ document.addEventListener("click", ev => {
   if (!t) return;
   const act = t.dataset.act;
   if (act === "back") { pop(); return; }
+  if (act === "quit") {
+    /* 退出练习会丢掉当前这关没做完的进度，加个二次确认防误触 */
+    const left = quiz ? quiz.items.length - quiz.idx : 0;
+    confirmBox("要退出练习吗？",
+      left > 1 ? "这一关还剩 " + (left - 1) + " 道题没做完，退出会丢掉现在的进度。" : "退出后这一关的进度就不算了。",
+      "退出练习", () => { pop(); });
+    return;
+  }
   if (act === "pick") { showPin(t.dataset.u, t.dataset.name); return; }
   if (act === "logout") { logout(); return; }
   if (act === "book") { push({ page: "book", book: t.dataset.book }); return; }
@@ -2133,6 +2187,7 @@ document.addEventListener("click", ev => {
   if (act === "pad-toggle-q") {
     const qEl = $("#padFullQ");
     if (qEl) qEl.hidden = !qEl.hidden;
+    padSyncQ();
     return;
   }
   if (act === "pad-toggle-tools") {
