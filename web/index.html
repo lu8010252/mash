@@ -322,16 +322,19 @@ body.no-scroll{overflow:hidden}
   padding:0;display:flex;align-items:center;justify-content:center}
 .pad-fab-exit{top:calc(8px + env(safe-area-inset-top));right:8px}
 .pad-fab-q{top:calc(8px + env(safe-area-inset-top));left:8px;font-size:.95em}
+.pad-fab-q.on{background:var(--brand-l);border-color:var(--brand)}
 .pad-fab-clear{top:calc(8px + env(safe-area-inset-top));left:60px;width:auto;min-width:56px;
   height:44px;padding:0 12px;border-radius:999px;font-size:.86em;color:#b3453f;
   border:1px dashed #e2b3af}
 .pad-fab-t{top:calc(8px + env(safe-area-inset-top));right:60px;font-size:1.15em}
 .pad-fab.on{background:var(--brand-l);border-color:var(--brand)}
-/* 题目直接摆在屏幕正中，点左上角「题」才收起；pointer-events:none 所以不挡落笔 */
-.pad-full-q{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:min(720px,calc(100% - 24px));max-height:46%;overflow:auto;pointer-events:none;
-  padding:14px 18px;border-radius:16px;background:rgba(255,255,255,.86);
-  box-shadow:0 4px 18px rgba(0,0,0,.14);font-weight:600;font-size:1em;line-height:1.7;
+/* 题目摆在屏幕顶部居中：一眼看得见，又把下面整块留给演算；
+   pointer-events:none，落在题目上照样能落笔 */
+.pad-full-q{position:absolute;z-index:3;left:50%;top:calc(58px + env(safe-area-inset-top));
+  transform:translateX(-50%);
+  width:min(760px,calc(100% - 150px));max-height:30%;overflow:auto;pointer-events:none;
+  padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.9);
+  box-shadow:0 4px 18px rgba(0,0,0,.14);font-weight:600;font-size:.94em;line-height:1.65;
   color:var(--ink);text-align:center}
 .pad-full .pad-tools-float{position:absolute;z-index:3;left:8px;right:8px;
   bottom:calc(8px + env(safe-area-inset-bottom));margin:0;padding:7px 8px;border-radius:16px;
@@ -516,7 +519,7 @@ function toast(msg) {
 }
 
 /* 通用确认弹窗 */
-function confirmBox(title, desc, okText, onOk, onInput) {
+function confirmBox(title, desc, okText, onOk, onInput, onCancel) {
   $("#modalT").textContent = title;
   $("#modalD").textContent = desc || "";
   const body = $("#modalBody");
@@ -541,7 +544,7 @@ function confirmBox(title, desc, okText, onOk, onInput) {
     okBtn.onclick = oldOk || null;
     onOk(val);
   };
-  $("#modalCancel").onclick = () => { $("#modal").hidden = true; };
+  $("#modalCancel").onclick = () => { $("#modal").hidden = true; if (onCancel) onCancel(); };
 }
 
 /* ---------------- 本地缓存（多用户，单键） ---------------- */
@@ -724,17 +727,81 @@ async function saveProfile(avatar, theme) {
   toast("已保存");
 }
 
-/* ---------------- 页面栈 ---------------- */
-function push(page) { stack.push(page); render(); }
-function replaceTop(page) { stack[stack.length - 1] = page; render(); }
+/* ---------------- 页面栈 + 浏览器历史 ---------------- */
+/* 手机上的返回键 / 手势返回要一级一级往回退，不能直接退出网页。
+   做法：每压入一层页面就往浏览器历史里存一条，条目里记着当时的层数 d；
+   popstate 到来时按 d 把页面栈对齐，浮层（课本查看器、全屏草稿板）
+   也各占一条历史，返回时先关浮层、不动页面栈。 */
+let trail = [];             // 按历史顺序保留所有页面，「前进」时用来恢复
+let quizBack = 0;           /* 答题页退出的返回键保护：0 正常，1 确认框开着，2 已确认、等我方触发的 back 生效 */
+function pushHistory(state) {
+  try { history.pushState(state, ""); } catch (e) { /* 环境不支持就算了 */ }
+}
+function resetHistory() {
+  try { history.replaceState({ d: 1 }, ""); } catch (e) {}
+}
+function push(page) {
+  trail.length = stack.length;      // 丢掉「前进」方向留下的旧历史
+  stack.push(page);
+  trail.push(page);
+  pushHistory({ d: stack.length });
+  render();
+}
+function replaceTop(page) {
+  stack[stack.length - 1] = page;
+  if (trail.length) trail[trail.length - 1] = page;
+  render();
+}
+/* 把页面栈对齐到指定层数，返回是否有变化 */
+function setStackDepth(d) {
+  d = Math.max(1, Math.min(d, trail.length || 1));
+  if (d === stack.length) return false;
+  if (d > stack.length) {
+    for (let i = stack.length; i < d; i++) stack.push(trail[i]);
+  } else {
+    stack.length = d;
+  }
+  return true;
+}
 function pop() {
   if (stack.length > 1) {
-    if (PAD.full) padGoFull(false);
-    stack.pop();
-    render();
+    if (PAD.full) padGoFull(false, true);
+    /* 只退浏览器历史，真正弹栈交给 popstate 处理，保证两边同步 */
+    try { history.back(); } catch (e) { stack.pop(); render(); }
   }
 }
 function current() { return stack[stack.length - 1] || { page: "home" }; }
+
+/* 答题页中途离开的统一确认：顶栏「返回」和手机返回键都走它 */
+function askQuitQuiz(onOk) {
+  const left = quiz ? quiz.items.length - quiz.idx : 0;
+  confirmBox("要退出练习吗？",
+    left > 1 ? "这一关还剩 " + (left - 1) + " 道题没做完，退出会丢掉现在的进度。" : "退出后这一关的进度就不算了。",
+    "退出练习", onOk, null, () => { quizBack = 0; });
+}
+
+/* 浏览器返回键 / 手势返回 */
+window.addEventListener("popstate", (ev) => {
+  const st = ev.state || {};
+  /* 前进到浮层条目上：不用管，浮层关着就关着 */
+  if (st.m === "ov") return;
+  /* 浮层开着就先关浮层，页面栈不动 —— 再按一次返回才退页面 */
+  if (!$("#viewer").hidden) { closeViewer(true); return; }
+  if (PAD.full) { padGoFull(false, true); return; }
+  const d = st.d || 1;
+  /* 已经确认要退出答题页：这是我方触发的 back，按层数对齐即可 */
+  if (quizBack === 2) { quizBack = 0; if (setStackDepth(d)) render(); return; }
+  /* 确认框还开着时用户又按了返回：把浏览器位置推回去，别真退出 */
+  if (quizBack === 1) { pushHistory({ d: stack.length }); return; }
+  /* 正在答题就按返回键：先补一条当前层历史把浏览器位置推回去，再弹确认 */
+  if (d < stack.length && current().page === "quiz") {
+    pushHistory({ d: stack.length });
+    quizBack = 1;
+    askQuitQuiz(() => { quizBack = 2; pop(); });
+    return;
+  }
+  if (setStackDepth(d)) render();
+});
 
 function render() {
   const c = current();
@@ -983,7 +1050,7 @@ function viewQuiz() {
 
   return '' +
   '<div class="topbar">' +
-    '<button class="btn btn-ghost" data-act="back">‹ 返回</button>' +
+    '<button class="btn btn-ghost" data-act="quit">‹ 返回</button>' +
     '<div class="topbar-t">' + esc(u.name) + '</div>' +
     '<div class="topbar-r">' + (quiz.idx + 1) + '/' + quiz.items.length + '</div>' +
   '</div>' +
@@ -1422,6 +1489,7 @@ function openViewer(book, pages, idx) {
   $("#viewer").hidden = false;
   document.body.classList.add("no-scroll");
   showPage();
+  pushHistory({ m: "ov", d: stack.length });   // 占一条历史，返回键先关查看器
 }
 function showPage() {
   const p = V.pages[V.idx];
@@ -1435,11 +1503,13 @@ function showPage() {
   $("#vNext").disabled = V.idx === V.pages.length - 1;
   updateLabel();
 }
-function closeViewer() {
+function closeViewer(fromPop) {
   $("#viewer").hidden = true;
   $("#vImg").src = "";
   document.body.classList.remove("no-scroll");
   ptrs.clear(); pinch = null; drag = null;
+  /* 自己点关闭按钮时把占的那条历史也退掉；由返回键触发时已经退过了 */
+  if (!fromPop) { try { history.back(); } catch (e) {} }
 }
 function updateLabel() {
   $("#vPage").textContent = "P" + V.pages[V.idx] + " · " + Math.round(V.zoom * 100) + "%";
@@ -1855,7 +1925,7 @@ function padSyncQ() {
   }
 }
 
-function padGoFull(on) {
+function padGoFull(on, fromPop) {
   if (PAD.full === on) return;
   PAD.full = on;
   const f = $("#padFull");
@@ -1864,11 +1934,12 @@ function padGoFull(on) {
   if (on) {
     padLoad();
     const qEl = $("#padFullQ");
-    /* 题目默认直接显示在屏幕正中；点左上角「题」才收起 */
+    /* 题目摆在屏幕顶部居中，默认直接显示；点左上角「题」才收起 */
     if (qEl) qEl.hidden = false;
     padSyncQ();
     padSyncToolbar();
     padAttach("padFullCanvas");
+    pushHistory({ m: "ov", d: stack.length });   // 占一条历史，返回键先收起草稿板
     const fEl = $("#padFull");
     if (fEl && !fEl.__padBound) {
       fEl.__padBound = true;
@@ -1881,6 +1952,8 @@ function padGoFull(on) {
     padFloatTools(false);
   } else {
     padAttach("padCanvas");
+    /* 自己点关闭时把占的那条历史也退掉；由返回键触发时已经退过了 */
+    if (!fromPop) { try { history.back(); } catch (e) {} }
   }
 }
 
@@ -1950,6 +2023,11 @@ async function logout() {
   try { await fetch("/api/logout", { method: "POST" }); } catch (e) {}
   ME = null;
   stack = [];
+  trail = [];
+  quizBack = 0;
+  if (PAD.full) padGoFull(false, true);
+  if (!$("#viewer").hidden) closeViewer(true);
+  resetHistory();
   showLogin();
 }
 
@@ -2056,10 +2134,9 @@ document.addEventListener("click", ev => {
   if (act === "back") { pop(); return; }
   if (act === "quit") {
     /* 退出练习会丢掉当前这关没做完的进度，加个二次确认防误触 */
-    const left = quiz ? quiz.items.length - quiz.idx : 0;
-    confirmBox("要退出练习吗？",
-      left > 1 ? "这一关还剩 " + (left - 1) + " 道题没做完，退出会丢掉现在的进度。" : "退出后这一关的进度就不算了。",
-      "退出练习", () => { pop(); });
+    if (current().page !== "quiz" || !quiz) { pop(); return; }
+    quizBack = 1;
+    askQuitQuiz(() => { quizBack = 2; pop(); });
     return;
   }
   if (act === "pick") { showPin(t.dataset.u, t.dataset.name); return; }
@@ -2506,6 +2583,9 @@ async function startData(skipPull) {
   }
   LOADING = false;
   stack = [{ page: "home" }];
+  trail = [{ page: "home" }];
+  quizBack = 0;
+  resetHistory();
   if (!skipPull) await pullState();
   saveCache();
   loadSH();
