@@ -1663,7 +1663,9 @@ const PAD = {
   lw: 0,
   lh: 0,
   drawing: false,
-  cur: null
+  cur: null,
+  stillTimer: null,     // 「停住不动就拉直」的监视器
+  straightHinted: false // 这个提示只弹一次
 };
 
 function padKey() { return ME ? ME.user : "_anon"; }
@@ -1819,6 +1821,46 @@ function padToPx(p) {
   return { x: p.x * PAD.lw, y: p.y * PAD.lh };
 }
 
+/* 这一笔到底歪不歪：各点到首尾连线的最大垂距（CSS 像素）与线长 */
+function padStrokeDev(pts) {
+  if (!pts || pts.length < 2) return { dev: Infinity, len: 0 };
+  const P = [];
+  for (const p of pts) P.push(padToPx(p));
+  const a = P[0], b = P[P.length - 1];
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  if (len < 1) return { dev: Infinity, len: 0 };
+  let dev = 0;
+  for (const p of P) {
+    let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (len * len);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const ex = p.x - (a.x + dx * t), ey = p.y - (a.y + dy * t);
+    const d = Math.sqrt(ex * ex + ey * ey);
+    if (d > dev) dev = d;
+  }
+  return { dev: dev, len: len };
+}
+
+/* 平板没有 Shift 键：用「停住不动」代替 ——
+   画完一笔手指停在原地约半秒，这一笔就自动拉直（Procreate 那个用法）。
+   只在这一笔本来就接近直线时才拉，免得把孩子画圆弧、画数字给压平。 */
+function padStillWatch() {
+  if (PAD.stillTimer) clearInterval(PAD.stillTimer);
+  PAD.stillTimer = setInterval(() => {
+    if (!PAD.drawing || !PAD.cur || PAD.cur.lock) return;
+    if (Date.now() - (PAD.cur.lastMove || 0) < 400) return;
+    const info = padStrokeDev(PAD.cur.pts);
+    if (info.len < 25) return;
+    if (info.dev > Math.max(6, info.len * 0.06)) return;   // 弧线、曲线不动
+    PAD.cur.lock = true;
+    padRender();
+    if (!PAD.straightHinted) {
+      PAD.straightHinted = true;
+      toast("手指停住不动，这一笔就拉直了");
+    }
+  }, 120);
+}
+
 function padBind() {
   const c = PAD.canvas;
   if (!c || c.__padBound) return;
@@ -1833,9 +1875,11 @@ function padBind() {
       color: PAD.color,
       size: PAD.size || 2.6,
       lock: !!(PAD.straight || ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey),
-      pts: [padPoint(ev)]
+      pts: [padPoint(ev)],
+      lastMove: Date.now()
     };
     PAD.strokes.push(PAD.cur);
+    padStillWatch();
     PAD.redoStack = [];
     PAD.snap = null;      // 又开始新的一笔，之前那次「清空」就不再留着了
     PAD.snapKey = "";
@@ -1859,12 +1903,14 @@ function padBind() {
       if (dx * dx + dy * dy < 1.2 * 1.2) return;
     }
     PAD.cur.pts.push(p);
+    PAD.cur.lastMove = Date.now();
     padRender();
   };
   const up = ev => {
     if (!PAD.drawing) return;
     PAD.drawing = false;
     PAD.cur = null;
+    if (PAD.stillTimer) { clearInterval(PAD.stillTimer); PAD.stillTimer = null; }
     padStore();
   };
   c.addEventListener("pointerdown", down);
