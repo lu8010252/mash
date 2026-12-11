@@ -317,25 +317,34 @@ body.no-scroll{overflow:hidden}
 .pad-full{position:fixed;inset:0;z-index:70;background:#fff}
 .pad-full .pad-stage{position:absolute;inset:0;margin:0;border:none;border-radius:0;display:block}
 .pad-full .pad-canvas{width:100%;height:100%;display:block}
-.pad-fab{position:absolute;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+/* 顶部一行：左边「题 / 清空」，正中间是题目，右边「画笔 / 收起」。
+   题目跟按钮同一条横线上，不再往下占地方；屏幕太窄放不下时，
+   题目自动换到第二行独占一行，下面整块留给演算 */
+.pad-top{position:absolute;z-index:3;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"l q r";
+  align-items:center;gap:8px;pointer-events:none}
+.pad-top>*{pointer-events:auto}
+.pad-top-l{grid-area:l;display:flex;align-items:center;gap:8px;min-width:116px}
+.pad-top-r{grid-area:r;display:flex;align-items:center;gap:8px;justify-content:flex-end;min-width:116px}
+.pad-fab{position:relative;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
   background:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.16);font-size:1.05em;color:var(--ink);
   padding:0;display:flex;align-items:center;justify-content:center}
-.pad-fab-exit{top:calc(8px + env(safe-area-inset-top));right:8px}
-.pad-fab-q{top:calc(8px + env(safe-area-inset-top));left:8px;font-size:.95em}
+.pad-fab-q{font-size:.95em}
 .pad-fab-q.on{background:var(--brand-l);border-color:var(--brand)}
-.pad-fab-clear{top:calc(8px + env(safe-area-inset-top));left:60px;width:auto;min-width:56px;
+.pad-fab-clear{width:auto;min-width:56px;
   height:44px;padding:0 12px;border-radius:999px;font-size:.86em;color:#b3453f;
   border:1px dashed #e2b3af}
-.pad-fab-t{top:calc(8px + env(safe-area-inset-top));right:60px;font-size:1.15em}
+.pad-fab-t{font-size:1.15em}
 .pad-fab.on{background:var(--brand-l);border-color:var(--brand)}
-/* 题目摆在屏幕顶部居中：一眼看得见，又把下面整块留给演算；
-   pointer-events:none，落在题目上照样能落笔 */
-.pad-full-q{position:absolute;z-index:3;left:50%;top:calc(58px + env(safe-area-inset-top));
-  transform:translateX(-50%);
-  width:min(760px,calc(100% - 150px));max-height:30%;overflow:auto;pointer-events:none;
-  padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.9);
-  box-shadow:0 4px 18px rgba(0,0,0,.14);font-weight:600;font-size:.94em;line-height:1.65;
+/* 题目跟按钮同一行，水平居中：pointer-events:none，落在题目上照样能落笔 */
+.pad-full-q{grid-area:q;justify-self:center;width:100%;max-width:760px;min-height:44px;
+  max-height:26vh;overflow:auto;
+  display:flex;align-items:center;justify-content:center;
+  padding:6px 14px;border-radius:16px;background:rgba(255,255,255,.9);
+  box-shadow:0 4px 18px rgba(0,0,0,.14);font-weight:600;font-size:.94em;line-height:1.5;
   color:var(--ink);text-align:center}
+.pad-top .pad-full-q{pointer-events:none}
+.pad-full-q[hidden]{display:none}
 .pad-full .pad-tools-float{position:absolute;z-index:3;left:8px;right:8px;
   bottom:calc(8px + env(safe-area-inset-bottom));margin:0;padding:7px 8px;border-radius:16px;
   background:rgba(255,255,255,.93);box-shadow:0 2px 14px rgba(0,0,0,.16);justify-content:center;
@@ -346,6 +355,11 @@ body.no-scroll{overflow:hidden}
   .pad-tools{width:100%;margin-left:0;justify-content:flex-start}
   .pad-bar{gap:6px}
   .pad-btn{padding:6px 10px;font-size:.84em}
+}
+/* 屏幕太窄，一行放不下题目了：题目换到第二行独占一行 */
+@media (max-width:560px){
+  .pad-top{grid-template-areas:"l r r" "q q q";gap:6px}
+  .pad-full-q{min-height:0;max-width:none;padding:5px 10px;font-size:.9em}
 }
 
 /* ---------- 弹窗 & toast ---------- */
@@ -383,11 +397,17 @@ body.no-scroll{overflow:hidden}
 
 
 <div class="pad-full" id="padFull" hidden>
-  <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="收起题目">题</button>
-  <button class="pad-fab pad-fab-clear" data-act="pad-clear-full" aria-label="清空草稿纸">清空</button>
-  <button class="pad-fab pad-fab-t" data-act="pad-toggle-tools" aria-label="显示画笔工具">🖊</button>
-  <button class="pad-fab pad-fab-exit" data-act="pad-exit-full" aria-label="收起全屏草稿板">✕</button>
-  <div class="pad-full-q" id="padFullQ"></div>
+  <div class="pad-top">
+    <div class="pad-top-l">
+      <button class="pad-fab pad-fab-q" data-act="pad-toggle-q" aria-label="收起题目">题</button>
+      <button class="pad-fab pad-fab-clear" data-act="pad-clear-full" aria-label="清空草稿纸">清空</button>
+    </div>
+    <div class="pad-full-q" id="padFullQ"></div>
+    <div class="pad-top-r">
+      <button class="pad-fab pad-fab-t" data-act="pad-toggle-tools" aria-label="显示画笔工具">🖊</button>
+      <button class="pad-fab pad-fab-exit" data-act="pad-exit-full" aria-label="收起全屏草稿板">✕</button>
+    </div>
+  </div>
   <div class="pad-stage">
     <canvas id="padFullCanvas" class="pad-canvas"></canvas>
   </div>
