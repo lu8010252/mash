@@ -1092,7 +1092,6 @@ function viewQuiz() {
         '<div class="pad-bar">' +
           '<button class="pad-toggle" data-act="pad-toggle">📝 草稿纸<small style="font-weight:500;color:var(--muted)">点此收起</small></button>' +
           '<div class="pad-tools" id="padTools"></div>' +
-          '<button class="pad-btn wide" data-act="pad-full">⛶ 全屏</button>' +
         '</div>' +
         '<div class="pad-stage">' +
           '<canvas id="padCanvas" class="pad-canvas" style="height:190px"></canvas>' +
@@ -1860,7 +1859,7 @@ function padBind() {
   c.addEventListener("pointercancel", up);
 }
 
-function padToolbarHtml(withClear) {
+function padToolbarHtml(withClear, withFull) {
   const cols = ["#1c2b28", "#d94f4f", "#2f6fd0", "#1fb29a"];
   const dots = cols.map(col =>
     '<button class="pad-dot' + (PAD.color === col && !PAD.eraser ? " on" : "") +
@@ -1869,6 +1868,8 @@ function padToolbarHtml(withClear) {
   const bgBtn = (id, label) =>
     '<button class="pad-btn' + (PAD.bg === id ? " on" : "") + '" data-act="pad-bg" data-bg="' + id + '">' + label + '</button>';
   return bgBtn("plain", "纸") + bgBtn("grid", "格") + bgBtn("column", "列") +
+    /* 「全屏」排在纸格列后面，跟它们同一行，不用往下翻才够得到 */
+    (withFull ? '<button class="pad-btn wide" data-act="pad-full">⛶ 全屏</button>' : "") +
     '<span class="pad-colors">' + dots + '</span>' +
     '<button class="pad-btn' + (PAD.eraser ? " on" : "") + '" data-act="pad-eraser">擦</button>' +
     '<button class="pad-btn' + (!PAD.eraser && PAD.size < 2 ? " on" : "") + '" data-act="pad-size" data-size="1.4">细</button>' +
@@ -1880,9 +1881,10 @@ function padToolbarHtml(withClear) {
 }
 function padSyncToolbar() {
   const bar = $("#padTools");
-  if (bar) bar.innerHTML = padToolbarHtml(true);    // 内嵌工具栏保留「清空」（有二次确认）
+  // 内嵌工具栏保留「清空」（有二次确认），「全屏」紧跟纸格列，同一行
+  if (bar) bar.innerHTML = padToolbarHtml(true, true);
   const fb = $("#padFullTools");
-  if (fb) fb.innerHTML = padToolbarHtml(false);   // 全屏把「清空」单独放到左上角
+  if (fb) fb.innerHTML = padToolbarHtml(false, false);   // 全屏把「清空」单独放到左上角
 }
 
 /* 绑定当前形态的画布：内嵌或全屏 */
